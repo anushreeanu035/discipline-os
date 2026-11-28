@@ -1,0 +1,387 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import {
+  addDays,
+  buildGoal,
+  clamp,
+  computeMetrics,
+  detectPatterns,
+  flatten,
+  planDay,
+  reportFor,
+  today,
+  uid,
+} from './lib/engine'
+import type {
+  ChatMessage,
+  Concept,
+  DayReport,
+  Goal,
+  JournalEntry,
+  Mission,
+  Mode,
+  Proof,
+  Session,
+  Settings,
+  Strictness,
+  TribunalAction,
+} from './lib/types'
+
+interface State {
+  settings: Settings
+  goals: Goal[]
+  missions: Mission[]
+  proofs: Proof[]
+  sessions: Session[]
+  journal: JournalEntry[]
+  reports: DayReport[]
+  chat: ChatMessage[]
+  lastPlanDate?: string
+
+  onboard: (p: { name: string; goal: string; hoursPerWeek: number; bedtime: string; strictness: Strictness; demo: boolean }) => void
+  updateSettings: (p: Partial<Settings>) => void
+  ensureToday: () => void
+  addGoal: (raw: string, hours: number) => void
+  addMission: (m: Mission) => void
+  startMission: (id: string) => void
+  verifyMission: (id: string, proof: Proof) => void
+  failMission: (id: string, gap: string) => void
+  logSession: (s: Session) => void
+  saveJournal: (j: JournalEntry) => void
+  setTribunal: (date: string, action: TribunalAction, explanation?: string) => void
+  shrinkMission: (id: string) => void
+  sendChat: (text: string, mode: Mode, reply: string) => void
+  setMode: (mode: Mode) => void
+  mode: Mode
+  reset: () => void
+}
+
+const defaultSettings: Settings = {
+  name: '',
+  goalText: '',
+  hoursPerWeek: 14,
+  bedtime: '23:00',
+  strictness: 'mentor',
+  lite: false,
+  onboarded: false,
+}
+
+const emptyJournal = (date: string): JournalEntry => ({
+  date,
+  learned: '',
+  struggled: '',
+  clicked: '',
+  unfinished: '',
+  tomorrow: '',
+})
+
+const NEXT = (mastery: number) => {
+  if (mastery >= 0.85) return 30
+  if (mastery >= 0.7) return 15
+  if (mastery >= 0.5) return 7
+  return 2
+}
+
+function applyConceptUpdate(goals: Goal[], conceptId: string | undefined, passed: boolean, strength: number): Goal[] {
+  if (!conceptId) return goals
+  return goals.map((g) => ({
+    ...g,
+    phases: g.phases.map((p) => ({
+      ...p,
+      topics: p.topics.map((t) => ({
+        ...t,
+        concepts: t.concepts.map((c) => {
+          if (c.id !== conceptId) return c
+          const mastery = clamp(passed ? Math.max(c.mastery, strength) : Math.max(0, c.mastery - 0.1))
+          return {
+            ...c,
+            mastery,
+            tested: c.tested + (passed ? 1 : 0),
+            lastTested: today(),
+            nextTest: addDays(today(), passed ? NEXT(mastery) : 1),
+          } as Concept
+        }),
+      })),
+    })),
+  }))
+}
+
+/* -------------------------------------------------------------- demo seed */
+
+function demoHistory(goal: Goal): { missions: Mission[]; proofs: Proof[]; sessions: Session[]; journal: JournalEntry[] } {
+  const missions: Mission[] = []
+  const proofs: Proof[] = []
+  const sessions: Session[] = []
+  const journal: JournalEntry[] = []
+  const flat = flatten(goal)
+  let cue = 0
+
+  for (let d = 12; d >= 1; d--) {
+    const date = addDays(today(), -d)
+    const planned = planDay(goal, date, 180)
+    planned.forEach((m, i) => {
+      const f = flat[cue]
+      cue = Math.min(flat.length - 1, cue + (flat[cue]?.concept.tested ? 0 : 1))
+      const fail = (d === 4 && i === 2) || (d === 9) || (d === 11 && i === 1)
+      const skipped = d === 7 && i > 1
+      const mission: Mission = {
+        ...m,
+        id: `demo_m_${d}_${i}`,
+        date,
+        conceptId: f?.concept.id,
+        title: `${m.type === 'revise' ? 'Recall' : m.type === 'project' ? 'Build' : m.type === 'code' ? 'Solve' : 'Learn'} · ${f?.concept.name ?? m.title.split('· ')[1]}`,
+        state: skipped ? 'not_started' : fail ? 'not_started' : 'verified',
+        verifiedAt: skipped || fail ? undefined : new Date(`${date}T18:00:00`).toISOString(),
+        attempts: fail ? 1 : 1,
+        gap: fail ? 'The definition was right but the mechanism was missing.' : undefined,
+      }
+      missions.push(mission)
+      if (!skipped) {
+        const focus = Math.round(mission.minutes * (0.7 + ((d * 7 + i * 3) % 25) / 100))
+        sessions.push({
+          id: `demo_s_${d}_${i}`,
+          missionId: mission.id,
+          startedAt: new Date(`${date}T09:${10 + i * 15}:00`).toISOString(),
+          endedAt: new Date(`${date}T10:${10 + i * 15}:00`).toISOString(),
+          focusSec: focus * 60,
+          distractionSec: (mission.minutes - focus + ((d * 5) % 12)) * 60,
+          interruptions: (d + i) % 4,
+          checkins: [],
+          flagged: d === 5 && i === 0,
+        })
+        if (!fail) {
+          proofs.push({
+            id: `demo_p_${d}_${i}`,
+            missionId: mission.id,
+            kind: mission.type,
+            at: new Date(`${date}T18:00:00`).toISOString(),
+            verdict: i === 1 && d % 5 === 0 ? 'passed_with_notes' : 'passed',
+            score: 72 + ((d * 11 + i * 7) % 26),
+            gap: i === 1 && d % 5 === 0 ? 'Gap: no concrete example.' : undefined,
+            summary: `Gate passed · ${mission.proof.split('·')[1]?.trim() ?? 'verified'}`,
+          })
+        }
+      }
+    })
+    if (d % 3 === 0) {
+      const rev = flat[Math.min(flat.length - 1, d * 2)] ?? flat[0]
+      const rm: Mission = {
+        ...planDay(goal, date, 180)[0],
+        id: `demo_r_${d}`,
+        date,
+        type: 'revise',
+        title: `Recall · ${rev?.concept.name ?? 'previous concept'}`,
+        detail: 'Spaced repetition queue',
+        minutes: 20,
+        proof: 'Gate · recall test, no notes',
+        state: 'verified',
+        verifiedAt: new Date(`${date}T20:00:00`).toISOString(),
+        attempts: 1,
+        conceptId: rev?.concept.id,
+      }
+      missions.push(rm)
+      proofs.push({
+        id: `demo_rp_${d}`,
+        missionId: rm.id,
+        kind: 'revise',
+        at: new Date(`${date}T20:00:00`).toISOString(),
+        verdict: d === 9 ? 'failed' : 'passed',
+        score: d === 9 ? 40 : 78 + (d % 15),
+        gap: d === 9 ? 'Gap: could describe it but not why it works.' : undefined,
+        summary: d === 9 ? 'Recall failed — interval shortened' : 'Recall passed without notes',
+      })
+      sessions.push({
+        id: `demo_rs_${d}`,
+        missionId: rm.id,
+        startedAt: new Date(`${date}T19:30:00`).toISOString(),
+        endedAt: new Date(`${date}T20:00:00`).toISOString(),
+        focusSec: 18 * 60,
+        distractionSec: 2 * 60,
+        interruptions: 0,
+        checkins: [],
+        flagged: false,
+      })
+    }
+    if (d % 4 === 0) {
+      journal.push({
+        date,
+        learned: 'The pattern clicked once I wrote the invariant down before coding.',
+        struggled: 'Holding the window state in my head while shrinking the left edge.',
+        clicked: 'Why the window never needs to move backwards.',
+        unfinished: 'The second build mission.',
+        tomorrow: 'Start with the build, not the reading.',
+      })
+    }
+  }
+  // update concept mastery to reflect the demo run
+  let k = 0
+  goal.phases.forEach((p) =>
+    p.topics.forEach((t) =>
+      t.concepts.forEach((c) => {
+        if (k < 26) {
+          const passed = k % 7 !== 3
+          c.tested = passed ? 1 : 0
+          c.mastery = passed ? 0.55 + ((k * 13) % 40) / 100 : 0.2
+          c.lastTested = addDays(today(), -(12 - Math.floor(k / 2)))
+          c.nextTest = addDays(today(), 2 + (k % 9))
+        }
+        k++
+      }),
+    ),
+  )
+  return { missions, proofs, sessions, journal }
+}
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => ({
+      settings: defaultSettings,
+      goals: [],
+      missions: [],
+      proofs: [],
+      sessions: [],
+      journal: [],
+      reports: [],
+      chat: [],
+      mode: 'teacher',
+
+      onboard: ({ name, goal, hoursPerWeek, bedtime, strictness, demo }) => {
+        const built = buildGoal(goal, hoursPerWeek)
+        const settings: Settings = { name, goalText: goal, hoursPerWeek, bedtime, strictness, lite: false, onboarded: true }
+        if (demo) {
+          const h = demoHistory(built)
+          set({ settings, goals: [built], chat: [], reports: [], lastPlanDate: today(), ...h })
+        } else {
+          set({ settings, goals: [built], missions: [], proofs: [], sessions: [], journal: [], reports: [], chat: [], lastPlanDate: today() })
+        }
+        get().ensureToday()
+      },
+
+      updateSettings: (p) => set({ settings: { ...get().settings, ...p } }),
+
+      ensureToday: () => {
+        const s = get()
+        const date = today()
+        const goal = s.goals.find((g) => g.status === 'active')
+        if (!goal) return
+        if (s.missions.some((m) => m.date === date)) return
+        const created = planDay(goal, date, (s.settings.hoursPerWeek / 7) * 60)
+        set({ missions: [...s.missions, ...created], lastPlanDate: date })
+      },
+
+      addGoal: (raw, hours) => {
+        const g = buildGoal(raw, hours)
+        set({ goals: [...get().goals, g] })
+        get().ensureToday()
+      },
+
+      addMission: (m) => set({ missions: [...get().missions, m] }),
+
+      startMission: (id) =>
+        set({
+          missions: get().missions.map((m) => (m.id === id && m.state === 'not_started' ? { ...m, state: 'in_progress' } : m)),
+        }),
+
+      verifyMission: (id, proof) => {
+        const s = get()
+        const mission = s.missions.find((m) => m.id === id)
+        if (!mission) return
+        const strength = mission.type === 'code' || mission.type === 'project' ? 0.9 : mission.type === 'revise' ? 0.8 : 0.7
+        set({
+          missions: s.missions.map((m) =>
+            m.id === id ? { ...m, state: 'verified', verifiedAt: new Date().toISOString(), gap: proof.gap } : m,
+          ),
+          proofs: [...s.proofs, proof],
+          goals: applyConceptUpdate(s.goals, mission.conceptId, true, strength),
+        })
+      },
+
+      failMission: (id, gap) => {
+        const s = get()
+        const mission = s.missions.find((m) => m.id === id)
+        if (!mission) return
+        set({
+          missions: s.missions.map((m) =>
+            m.id === id ? { ...m, state: 'in_progress', attempts: m.attempts + 1, gap } : m,
+          ),
+          proofs: [
+            ...s.proofs,
+            {
+              id: uid('proof'),
+              missionId: id,
+              kind: mission.type,
+              at: new Date().toISOString(),
+              verdict: 'failed',
+              score: 0,
+              gap,
+              summary: 'Gate failed — the mission returns tomorrow with the gap named.',
+            },
+          ],
+          goals: applyConceptUpdate(s.goals, mission.conceptId, false, 0),
+        })
+      },
+
+      logSession: (sess) => set({ sessions: [...get().sessions, sess] }),
+
+      saveJournal: (j) =>
+        set({ journal: [...get().journal.filter((x) => x.date !== j.date), j] }),
+
+      setTribunal: (date, action, explanation) => {
+        const s = get()
+        const rep = reportFor(s.missions, s.sessions, date)
+        set({ reports: [...s.reports.filter((r) => r.date !== date), { ...rep, action, explanation }] })
+      },
+
+      shrinkMission: (id) =>
+        set({
+          missions: get().missions.map((m) =>
+            m.id === id
+              ? {
+                  ...m,
+                  minutes: 15,
+                  title: `Essential · ${m.title.split('· ')[1] ?? m.title}`,
+                  proof: 'Gate · smallest honest version still passes',
+                }
+              : m,
+          ),
+        }),
+
+      sendChat: (text, mode, reply) =>
+        set({
+          chat: [
+            ...get().chat,
+            { id: uid('msg'), role: 'user', mode, text, at: new Date().toISOString() },
+            { id: uid('msg'), role: 'mentor', mode, text: reply, at: new Date().toISOString() },
+          ],
+        }),
+
+      setMode: (mode) => set({ mode }),
+
+      reset: () =>
+        set({
+          settings: defaultSettings,
+          goals: [],
+          missions: [],
+          proofs: [],
+          sessions: [],
+          journal: [],
+          reports: [],
+          chat: [],
+        }),
+    }),
+    { name: 'discipline-os-v1' },
+  ),
+)
+
+/* selectors */
+export const useMetrics = () => {
+  const { missions, sessions, proofs, goals } = useStore()
+  return computeMetrics(missions, sessions, proofs, goals)
+}
+
+export const usePatterns = () => {
+  const { missions, sessions } = useStore()
+  return detectPatterns(missions, sessions)
+}
+
+export const useActiveGoal = () => useStore((s) => s.goals.find((g) => g.status === 'active'))
