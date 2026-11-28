@@ -31,7 +31,7 @@ export const NAV: { id: string; label: string; icon: ReactNode; short?: string }
 ]
 
 export function Sidebar({ view, go }: { view: string; go: (v: string) => void }) {
-  const { settings } = useStore()
+  const { settings, sync } = useStore()
   const metrics = useMetrics()
   return (
     <aside className="hidden w-[236px] shrink-0 flex-col border-r border-white/6 bg-[#080c16]/70 px-3 py-5 lg:flex">
@@ -78,12 +78,19 @@ export function Sidebar({ view, go }: { view: string; go: (v: string) => void })
       </div>
 
       <button onClick={() => go('settings')} className="mt-3 flex items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-white/4">
-        <div className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#38E1FF] to-[#8B5CF6] text-[11px] font-bold text-[#04121a]">
-          {(settings.name || 'A').slice(0, 1).toUpperCase()}
-        </div>
+        {sync.avatar ? (
+          <img src={sync.avatar} alt="" className="h-7 w-7 rounded-full border border-white/15" />
+        ) : (
+          <div className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#38E1FF] to-[#8B5CF6] text-[11px] font-bold text-[#04121a]">
+            {(settings.name || 'A').slice(0, 1).toUpperCase()}
+          </div>
+        )}
         <div className="min-w-0">
-          <div className="truncate text-[12px] font-medium">{settings.name || 'Your account'}</div>
-          <div className="truncate text-[10px] text-dim">local profile</div>
+          <div className="truncate text-[12px] font-medium">{sync.login ? `@${sync.login}` : settings.name || 'Your account'}</div>
+          <div className="flex items-center gap-1 text-[10px] text-dim">
+            <span className={`h-1.5 w-1.5 rounded-full ${sync.status === 'connected' ? 'bg-[#34D399]' : sync.status === 'error' ? 'bg-[#FB7185]' : 'bg-white/25'}`} />
+            {sync.status === 'connected' ? 'synced' : sync.status === 'error' ? 'sync error' : 'local profile'}
+          </div>
         </div>
       </button>
     </aside>

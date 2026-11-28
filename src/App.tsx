@@ -9,6 +9,7 @@ import { Missions, Assessments, Revision, Evidence } from './views/Work'
 import { FocusRoom } from './views/FocusRoom'
 import { Teacher } from './views/Teacher'
 import { Journal, Analytics, Accountability, SettingsView } from './views/Misc'
+import { SyncEngine } from './components/SyncPanel'
 
 export default function App() {
   const { settings, ensureToday } = useStore()
@@ -37,6 +38,7 @@ export default function App() {
 
   return (
     <div className="app-vignette flex h-screen overflow-hidden bg-[#070a12]">
+      <SyncEngine />
       <Sidebar view={base} go={go} />
 
       <main className="scroll-area relative z-10 flex-1 pb-20 lg:pb-0">

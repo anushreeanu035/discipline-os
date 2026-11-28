@@ -5,6 +5,7 @@ import { useMetrics, usePatterns, useStore } from '../store'
 import { addDays, flatten, today } from '../lib/engine'
 import { Badge, Bar, Empty, Panel, Ring, SectionTitle, Sparkline, Stat } from '../components/ui'
 import { Constellation, MentorOrb } from '../three/Scenes'
+import { SyncPanel } from '../components/SyncPanel'
 import type { JournalEntry, Strictness } from '../lib/types'
 
 /* --------------------------------------------------------------- Journal */
@@ -298,6 +299,8 @@ export function SettingsView() {
   return (
     <div className="space-y-5">
       <SectionTitle sub="The app holds itself to these, and you to them.">Settings</SectionTitle>
+
+      <SyncPanel />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="You">

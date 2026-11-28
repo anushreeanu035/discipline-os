@@ -12,6 +12,8 @@ import {
   today,
   uid,
 } from './lib/engine'
+import { SyncError, findGist, newer, push, pull, whoami } from './lib/sync'
+import type { Snapshot } from './lib/sync'
 import type {
   ChatMessage,
   Concept,
@@ -27,7 +29,24 @@ import type {
   TribunalAction,
 } from './lib/types'
 
+export interface SyncState {
+  status: 'off' | 'connected' | 'syncing' | 'error'
+  login?: string
+  name?: string
+  avatar?: string
+  token?: string
+  gistId?: string
+  lastSyncedAt?: string
+  error?: string
+}
+
 interface State {
+  sync: SyncState
+  connectSync: (token: string) => Promise<void>
+  disconnectSync: () => void
+  setSync: (s: Partial<SyncState>) => void
+  syncNow: () => Promise<void>
+  snapshot: () => Snapshot
   settings: Settings
   goals: Goal[]
   missions: Mission[]
@@ -235,6 +254,79 @@ function demoHistory(goal: Goal): { missions: Mission[]; proofs: Proof[]; sessio
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
+      sync: { status: 'off' },
+
+      connectSync: async (token) => {
+        const clean = token.trim()
+        if (!clean) return
+        set({ sync: { ...get().sync, status: 'syncing', error: undefined } })
+        try {
+          const me = await whoami(clean)
+          const gistId = await findGist(clean)
+          set({
+            sync: { status: 'connected', login: me.login, name: me.name, avatar: me.avatar, token: clean, gistId },
+          })
+          await get().syncNow()
+        } catch (e) {
+          const msg = e instanceof SyncError ? e.message : 'Could not connect to GitHub.'
+          set({ sync: { ...get().sync, status: 'error', error: msg, token: undefined } })
+        }
+      },
+
+      disconnectSync: () => set({ sync: { status: 'off' } }),
+
+      setSync: (partial) => set({ sync: { ...get().sync, ...partial } }),
+
+      snapshot: () => {
+        const s = get()
+        return {
+          brand: 'discipline-os',
+          version: 1,
+          savedAt: new Date().toISOString(),
+          device: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 120) : 'unknown',
+          data: {
+            settings: s.settings,
+            goals: s.goals,
+            missions: s.missions,
+            proofs: s.proofs,
+            sessions: s.sessions,
+            journal: s.journal,
+            reports: s.reports,
+          },
+        } as Snapshot
+      },
+
+      syncNow: async () => {
+        const { sync } = get()
+        if (!sync.token || !sync.gistId) return
+        set({ sync: { ...sync, status: 'syncing', error: undefined } })
+        try {
+          const remote = await pull(sync.token, sync.gistId)
+          const local = get().snapshot()
+          const winner = newer(local, remote)
+          if (winner === 'remote' && remote) {
+            const d = remote.data as any
+            set({
+              settings: { ...get().settings, ...(d.settings ?? {}) },
+              goals: d.goals ?? [],
+              missions: d.missions ?? [],
+              proofs: d.proofs ?? [],
+              sessions: d.sessions ?? [],
+              journal: d.journal ?? [],
+              reports: d.reports ?? [],
+              sync: { ...get().sync, status: 'connected', lastSyncedAt: remote.savedAt, error: undefined },
+            })
+            return
+          }
+          const stamped = { ...local, savedAt: new Date().toISOString() }
+          await push(sync.token, sync.gistId, stamped)
+          set({ sync: { ...get().sync, status: 'connected', lastSyncedAt: stamped.savedAt, error: undefined } })
+        } catch (e) {
+          const msg = e instanceof SyncError ? e.message : 'Sync failed.'
+          set({ sync: { ...get().sync, status: 'error', error: msg } })
+        }
+      },
+
       settings: defaultSettings,
       goals: [],
       missions: [],
@@ -359,6 +451,7 @@ export const useStore = create<State>()(
 
       reset: () =>
         set({
+          sync: { status: 'off' },
           settings: defaultSettings,
           goals: [],
           missions: [],
