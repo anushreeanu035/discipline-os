@@ -12,8 +12,14 @@ import { Journal, Analytics, Accountability, SettingsView } from './views/Misc'
 import { SyncEngine } from './components/SyncPanel'
 
 export default function App() {
-  const { settings, ensureToday } = useStore()
+  const { settings, ensureToday, purgeSeededData } = useStore()
   const [view, setView] = useState('today')
+
+  // Clean out anything an earlier build generated on its own before the app
+  // trusts a single number on screen.
+  useEffect(() => {
+    purgeSeededData()
+  }, [purgeSeededData])
 
   useEffect(() => {
     if (settings.onboarded) ensureToday()

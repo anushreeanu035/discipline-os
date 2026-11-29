@@ -43,6 +43,76 @@ import type {
 
 let syncInFlight: Promise<void> | null = null
 
+/**
+ * Nothing this app generated on its own may survive — not in this browser, and
+ * not in a synced record coming back from another device. Seeded records carry a
+ * `demo_` id; the seeded journal lines are matched by their exact text.
+ */
+const SEEDED_LEARNED = 'The pattern clicked once I wrote the invariant down before coding.'
+const SEEDED_TOMORROW = 'Start with the build, not the reading.'
+const isSeededId = (id: string) => id.startsWith('demo_')
+const isSeededJournal = (j: JournalEntry) => j.learned === SEEDED_LEARNED || j.tomorrow === SEEDED_TOMORROW
+
+function zeroConcepts(goals: Goal[]): Goal[] {
+  return goals.map((g) => ({
+    ...g,
+    phases: g.phases.map((p) => ({
+      ...p,
+      topics: p.topics.map((t) => ({
+        ...t,
+        concepts: t.concepts.map((c) => ({ ...c, mastery: 0, tested: 0, lastTested: undefined, nextTest: undefined })),
+      })),
+    })),
+  }))
+}
+
+/** A device that has never held anything real — no record, and not even a goal. */
+function isEmptyDevice(snapshot: Snapshot) {
+  const d = snapshot.data as Record<string, any>
+  const records = ['missions', 'proofs', 'sessions', 'journal', 'reports'].reduce(
+    (n, k) => n + (Array.isArray(d[k]) ? (d[k] as unknown[]).length : 0),
+    0,
+  )
+  return records === 0 && (d.goals ?? []).length === 0
+}
+
+/** True when a pulled record still carries records this app invented. */
+export function hasSeededRecords(snapshot: Snapshot): boolean {
+  const d = snapshot.data as Record<string, any>
+  return (
+    (d.missions ?? []).some((m: Mission) => isSeededId(m.id)) ||
+    (d.proofs ?? []).some((p: Proof) => isSeededId(p.id)) ||
+    (d.sessions ?? []).some((x: Session) => isSeededId(x.id)) ||
+    (d.journal ?? []).some((j: JournalEntry) => isSeededJournal(j))
+  )
+}
+
+/** Strip seeded records out of a snapshot pulled from the network. */
+export function stripSeededSnapshot(snapshot: Snapshot): Snapshot {
+  const d = snapshot.data as Record<string, any>
+  const missions: Mission[] = d.missions ?? []
+  const proofs: Proof[] = d.proofs ?? []
+  const sessions: Session[] = d.sessions ?? []
+  const journal: JournalEntry[] = d.journal ?? []
+  const seeded =
+    missions.some((m) => isSeededId(m.id)) ||
+    proofs.some((p) => isSeededId(p.id)) ||
+    sessions.some((x) => isSeededId(x.id)) ||
+    journal.some(isSeededJournal)
+  if (!seeded) return snapshot
+  return {
+    ...snapshot,
+    data: {
+      ...d,
+      goals: zeroConcepts(d.goals ?? []),
+      missions: missions.filter((m) => !isSeededId(m.id)),
+      proofs: proofs.filter((p) => !isSeededId(p.id)),
+      sessions: sessions.filter((x) => !isSeededId(x.id)),
+      journal: journal.filter((j) => !isSeededJournal(j)),
+    },
+  }
+}
+
 export interface SyncState {
   status: 'off' | 'connected' | 'syncing' | 'error'
   provider?: 'github' | 'supabase'
@@ -64,7 +134,7 @@ interface State {
   connectSync: (token: string) => Promise<void>
   disconnectSync: () => void
   setSync: (s: Partial<SyncState>) => void
-  syncNow: () => Promise<void>
+  syncNow: (force?: boolean) => Promise<void>
   signUpEmail: (email: string, password: string) => Promise<void>
   signInEmail: (email: string, password: string) => Promise<void>
   resetEmail: (email: string) => Promise<boolean>
@@ -82,7 +152,7 @@ interface State {
   chat: ChatMessage[]
   lastPlanDate?: string
 
-  onboard: (p: { name: string; goal: string; hoursPerWeek: number; bedtime: string; strictness: Strictness; demo: boolean }) => void
+  onboard: (p: { name: string; goal: string; hoursPerWeek: number; bedtime: string; strictness: Strictness }) => void
   updateSettings: (p: Partial<Settings>) => void
   ensureToday: () => void
   addGoal: (raw: string, hours: number) => void
@@ -98,7 +168,8 @@ interface State {
   setMode: (mode: Mode) => void
   mode: Mode
   reset: () => void
-  clearSampleHistory: () => void
+  purgeSeededData: () => boolean
+  startFreshFromToday: () => void
 }
 
 const defaultSettings: Settings = {
@@ -149,132 +220,6 @@ function applyConceptUpdate(goals: Goal[], conceptId: string | undefined, passed
       })),
     })),
   }))
-}
-
-/* -------------------------------------------------------------- demo seed */
-
-function demoHistory(goal: Goal): { missions: Mission[]; proofs: Proof[]; sessions: Session[]; journal: JournalEntry[] } {
-  const missions: Mission[] = []
-  const proofs: Proof[] = []
-  const sessions: Session[] = []
-  const journal: JournalEntry[] = []
-  const flat = flatten(goal)
-  let cue = 0
-
-  for (let d = 12; d >= 1; d--) {
-    const date = addDays(today(), -d)
-    const planned = planDay(goal, date, 180)
-    planned.forEach((m, i) => {
-      const f = flat[cue]
-      cue = Math.min(flat.length - 1, cue + (flat[cue]?.concept.tested ? 0 : 1))
-      const fail = (d === 4 && i === 2) || (d === 9) || (d === 11 && i === 1)
-      const skipped = d === 7 && i > 1
-      const mission: Mission = {
-        ...m,
-        id: `demo_m_${d}_${i}`,
-        date,
-        conceptId: f?.concept.id,
-        title: `${m.type === 'revise' ? 'Recall' : m.type === 'project' ? 'Build' : m.type === 'code' ? 'Solve' : 'Learn'} · ${f?.concept.name ?? m.title.split('· ')[1]}`,
-        state: skipped ? 'not_started' : fail ? 'not_started' : 'verified',
-        verifiedAt: skipped || fail ? undefined : new Date(`${date}T18:00:00`).toISOString(),
-        attempts: fail ? 1 : 1,
-        gap: fail ? 'The definition was right but the mechanism was missing.' : undefined,
-      }
-      missions.push(mission)
-      if (!skipped) {
-        const focus = Math.round(mission.minutes * (0.7 + ((d * 7 + i * 3) % 25) / 100))
-        sessions.push({
-          id: `demo_s_${d}_${i}`,
-          missionId: mission.id,
-          startedAt: new Date(`${date}T09:${10 + i * 15}:00`).toISOString(),
-          endedAt: new Date(`${date}T10:${10 + i * 15}:00`).toISOString(),
-          focusSec: focus * 60,
-          distractionSec: (mission.minutes - focus + ((d * 5) % 12)) * 60,
-          interruptions: (d + i) % 4,
-          checkins: [],
-          flagged: d === 5 && i === 0,
-        })
-        if (!fail) {
-          proofs.push({
-            id: `demo_p_${d}_${i}`,
-            missionId: mission.id,
-            kind: mission.type,
-            at: new Date(`${date}T18:00:00`).toISOString(),
-            verdict: i === 1 && d % 5 === 0 ? 'passed_with_notes' : 'passed',
-            score: 72 + ((d * 11 + i * 7) % 26),
-            gap: i === 1 && d % 5 === 0 ? 'Gap: no concrete example.' : undefined,
-            summary: `Gate passed · ${mission.proof.split('·')[1]?.trim() ?? 'verified'}`,
-          })
-        }
-      }
-    })
-    if (d % 3 === 0) {
-      const rev = flat[Math.min(flat.length - 1, d * 2)] ?? flat[0]
-      const rm: Mission = {
-        ...planDay(goal, date, 180)[0],
-        id: `demo_r_${d}`,
-        date,
-        type: 'revise',
-        title: `Recall · ${rev?.concept.name ?? 'previous concept'}`,
-        detail: 'Spaced repetition queue',
-        minutes: 20,
-        proof: 'Gate · recall test, no notes',
-        state: 'verified',
-        verifiedAt: new Date(`${date}T20:00:00`).toISOString(),
-        attempts: 1,
-        conceptId: rev?.concept.id,
-      }
-      missions.push(rm)
-      proofs.push({
-        id: `demo_rp_${d}`,
-        missionId: rm.id,
-        kind: 'revise',
-        at: new Date(`${date}T20:00:00`).toISOString(),
-        verdict: d === 9 ? 'failed' : 'passed',
-        score: d === 9 ? 40 : 78 + (d % 15),
-        gap: d === 9 ? 'Gap: could describe it but not why it works.' : undefined,
-        summary: d === 9 ? 'Recall failed — interval shortened' : 'Recall passed without notes',
-      })
-      sessions.push({
-        id: `demo_rs_${d}`,
-        missionId: rm.id,
-        startedAt: new Date(`${date}T19:30:00`).toISOString(),
-        endedAt: new Date(`${date}T20:00:00`).toISOString(),
-        focusSec: 18 * 60,
-        distractionSec: 2 * 60,
-        interruptions: 0,
-        checkins: [],
-        flagged: false,
-      })
-    }
-    if (d % 4 === 0) {
-      journal.push({
-        date,
-        learned: 'The pattern clicked once I wrote the invariant down before coding.',
-        struggled: 'Holding the window state in my head while shrinking the left edge.',
-        clicked: 'Why the window never needs to move backwards.',
-        unfinished: 'The second build mission.',
-        tomorrow: 'Start with the build, not the reading.',
-      })
-    }
-  }
-  // update concept mastery to reflect the demo run
-  let k = 0
-  goal.phases.forEach((p) =>
-    p.topics.forEach((t) =>
-      t.concepts.forEach((c) => {
-        if (k < 26) {
-          const passed = k % 7 !== 3
-          c.tested = passed ? 1 : 0
-          c.mastery = passed ? 0.55 + ((k * 13) % 40) / 100 : 0.2
-          c.lastTested = addDays(today(), -(12 - Math.floor(k / 2)))
-          c.nextTest = addDays(today(), 2 + (k % 9))
-        }
-        k++
-      }),
-    ),
-  )
-  return { missions, proofs, sessions, journal }
 }
 
 export const useStore = create<State>()(
@@ -411,7 +356,7 @@ export const useStore = create<State>()(
         } as Snapshot
       },
 
-      syncNow: async () => {
+      syncNow: async (force = false) => {
         // One sync at a time: a sign-in, a page load and a data change can all
         // ask at once, and racing them pushes the same record three times.
         if (syncInFlight) return syncInFlight
@@ -421,9 +366,17 @@ export const useStore = create<State>()(
         syncInFlight = (async () => {
         set({ sync: { ...sync, status: 'syncing', error: undefined } })
         try {
-          const remote = viaSupabase ? await pullRecord(sync.userId!) : await pull(sync.token!, sync.gistId!)
+          const pulled = viaSupabase ? await pullRecord(sync.userId!) : await pull(sync.token!, sync.gistId!)
+          const seeded = pulled ? hasSeededRecords(pulled) : false
+          const remote = pulled ? stripSeededSnapshot(pulled) : null
+          if (seeded && remote) {
+            // The copy in the cloud still holds invented records: clean it here,
+            // before anything can win the comparison and bring them back.
+            if (viaSupabase) await pushRecord(sync.userId!, remote)
+            else await push(sync.token!, sync.gistId!, remote)
+          }
           const local = get().snapshot()
-          const winner = newer(local, remote)
+          const winner = force ? 'local' : remote && isEmptyDevice(local) && !isEmptyDevice(remote) ? 'remote' : newer(local, remote)
           if (winner === 'remote' && remote) {
             const d = remote.data as any
             set({
@@ -464,15 +417,10 @@ export const useStore = create<State>()(
       chat: [],
       mode: 'teacher',
 
-      onboard: ({ name, goal, hoursPerWeek, bedtime, strictness, demo }) => {
+      onboard: ({ name, goal, hoursPerWeek, bedtime, strictness }) => {
         const built = buildGoal(goal, hoursPerWeek)
-        const settings: Settings = { name, goalText: goal, hoursPerWeek, bedtime, strictness, lite: false, onboarded: true, demo }
-        if (demo) {
-          const h = demoHistory(built)
-          set({ settings, goals: [built], chat: [], reports: [], lastPlanDate: today(), ...h })
-        } else {
-          set({ settings, goals: [built], missions: [], proofs: [], sessions: [], journal: [], reports: [], chat: [], lastPlanDate: today() })
-        }
+        const settings: Settings = { name, goalText: goal, hoursPerWeek, bedtime, strictness, lite: false, onboarded: true }
+        set({ settings, goals: [built], missions: [], proofs: [], sessions: [], journal: [], reports: [], chat: [], lastPlanDate: today() })
         get().ensureToday()
       },
 
@@ -576,11 +524,40 @@ export const useStore = create<State>()(
 
       setMode: (mode) => set({ mode }),
 
-      clearSampleHistory: () => {
+      /**
+       * Removes anything this app once generated on its own — the onboarding
+       * sample history, whose records are stamped with a `demo_` id — and puts
+       * the concept mastery those faked proofs moved back to zero. Real work is
+       * never touched: only `demo_` records and the exact seeded journal lines
+       * go. Returns true when something was removed.
+       */
+      purgeSeededData: () => {
+        const s = get()
+        const date = today()
+        const found =
+          s.missions.some((m) => isSeededId(m.id)) ||
+          s.proofs.some((p) => isSeededId(p.id)) ||
+          s.sessions.some((x) => isSeededId(x.id)) ||
+          s.journal.some(isSeededJournal)
+        if (!found) return false
+        set({
+          // Goal and today's plan stay; only the unearned past goes.
+          goals: zeroConcepts(s.goals),
+          missions: s.missions.filter((m) => m.date >= date && !isSeededId(m.id)),
+          proofs: s.proofs.filter((p) => !isSeededId(p.id)),
+          sessions: s.sessions.filter((x) => !isSeededId(x.id)),
+          reports: s.reports.filter((r) => r.date >= date),
+          journal: s.journal.filter((j) => !isSeededJournal(j)),
+        })
+        void get().syncNow(true)
+        return true
+      },
+
+      /** Discard everything dated before today. Keeps the goal and today's plan. */
+      startFreshFromToday: () => {
         const s = get()
         const date = today()
         set({
-          // Goal and today's plan stay; only the unearned past goes.
           goals: s.goals.map((g) => ({
             ...g,
             phases: g.phases.map((p) => ({
@@ -597,8 +574,8 @@ export const useStore = create<State>()(
           reports: [],
           journal: [],
           chat: [],
-          settings: { ...s.settings, demo: false },
         })
+        void get().syncNow(true)
       },
 
       reset: () =>

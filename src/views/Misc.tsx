@@ -293,7 +293,7 @@ export function Accountability() {
 /* -------------------------------------------------------------- Settings */
 
 export function SettingsView() {
-  const { settings, updateSettings, reset, clearSampleHistory, missions, proofs, sessions, sync } = useStore()
+  const { settings, updateSettings, reset, startFreshFromToday, missions, proofs, sessions, sync } = useStore()
   const [confirm, setConfirm] = useState(false)
 
   return (
@@ -360,13 +360,9 @@ export function SettingsView() {
           <div className="text-[12px] text-muted">
             {missions.length} missions · {proofs.length} proofs · {sessions.length} sessions.{' '}
             {sync.userId ? 'Synced to your account.' : 'Stored on this device only.'}
-            {settings.demo && (
-              <span className="text-[#FCD34D]">
-                {' '}This record still holds the sample history from onboarding — none of those proofs are yours. "Start fresh from today" clears it.
-              </span>
-            )}
+
           </div>
-          <button className="btn btn-sm" onClick={clearSampleHistory} title="Clears everything dated before today — streak, proofs, journal — and keeps your goal and today's plan.">
+          <button className="btn btn-sm" onClick={startFreshFromToday} title="Clears everything dated before today — streak, proofs, journal — and keeps your goal and today's plan.">
             <Eraser size={13} /> Start fresh from today
           </button>
           {!confirm ? (
