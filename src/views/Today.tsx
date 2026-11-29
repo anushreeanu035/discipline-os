@@ -61,7 +61,7 @@ export function Today({ go }: { go: (v: string) => void }) {
   )
 
   return (
-    <div className="page-body">
+    <div className="page-body today-page">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-4">
           <MentorOrb state={briefing === 'help' ? 'teacher' : briefing === 'procrastinating' ? 'idle' : 'calm'} size={56} />
@@ -86,17 +86,19 @@ export function Today({ go }: { go: (v: string) => void }) {
 
       {/* briefing */}
       {!briefing && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass relative overflow-hidden p-5">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="briefing-card glass relative overflow-hidden p-5">
           <div className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full bg-[#38E1FF]/10 blur-3xl" />
-          <div className="relative">
-            <p className="text-[11px] font-medium tracking-[0.14em] text-[#38E1FF] uppercase">Morning briefing</p>
-            <h2 className="mt-[clamp(6px,1.4vh,8px)] max-w-2xl font-display text-[clamp(16px,2.3vh,19px)] leading-snug font-medium">
-              Today is not another day for making plans and doing nothing. You have{' '}
-              <span className="text-[#38E1FF]">{dayMissions.length || 3} missions</span> and{' '}
-              {dayMissions.reduce((n, m) => n + m.minutes, 0)} minutes of work that require proof.
-            </h2>
-            <p className="mt-[clamp(4px,1vh,8px)] text-[13px] text-muted">Before we start — which one is true?</p>
-            <div className="mt-[clamp(8px,1.8vh,16px)] flex flex-wrap gap-2">
+          <div className="briefing-body relative">
+            <div className="briefing-text min-w-0">
+              <p className="briefing-label text-[11px] font-medium tracking-[0.14em] text-[#38E1FF] uppercase">Morning briefing</p>
+              <h2 className="briefing-title mt-[clamp(6px,1.4vh,8px)] max-w-2xl font-display text-[clamp(16px,2.3vh,19px)] leading-snug font-medium">
+                Today is not another day for making plans and doing nothing. You have{' '}
+                <span className="text-[#38E1FF]">{dayMissions.length || 3} missions</span> and{' '}
+                {dayMissions.reduce((n, m) => n + m.minutes, 0)} minutes of work that require proof.
+              </h2>
+              <p className="briefing-q mt-[clamp(4px,1vh,8px)] text-[13px] text-muted">Before we start — which one is true?</p>
+            </div>
+            <div className="briefing-actions mt-[clamp(8px,1.8vh,16px)] flex flex-wrap gap-2">
               <button className="btn btn-primary" onClick={() => answer('ready')}>
                 I'm ready <ArrowRight size={14} />
               </button>
@@ -123,7 +125,7 @@ export function Today({ go }: { go: (v: string) => void }) {
       <div className="grid min-h-0 gap-[var(--grid-gap)] lg:flex-1 lg:grid-cols-[1.55fr_1fr]">
         <div className="flex min-h-0 flex-col gap-[var(--grid-gap)]">
           <Panel
-            className="shrink-0"
+            className="missions-panel shrink-0"
             title="Today's missions"
             action={<span className="text-[11px] text-dim">{verified}/{dayMissions.length} verified</span>}
           >
@@ -139,7 +141,7 @@ export function Today({ go }: { go: (v: string) => void }) {
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.05 }}
-                    className={`group relative overflow-hidden rounded-2xl border p-4 transition ${
+                    className={`mission-card group relative overflow-hidden rounded-2xl border p-4 transition ${
                       isVerified
                         ? 'border-[#34D399]/25 bg-[#34D399]/6'
                         : 'border-white/8 bg-white/2 hover:border-white/16'
@@ -152,7 +154,7 @@ export function Today({ go }: { go: (v: string) => void }) {
                           <h3 className="truncate text-[14px] font-medium">{m.title}</h3>
                         </div>
                         <p className="mt-1 truncate text-[11.5px] text-dim">{m.detail}</p>
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <div className="mission-meta mt-2.5 flex flex-wrap items-center gap-1.5">
                           <Badge tone="neutral">
                             <Clock size={11} /> {m.minutes} min
                           </Badge>
@@ -236,7 +238,7 @@ export function Today({ go }: { go: (v: string) => void }) {
           <Panel
             title="The Citadel"
             pad={false}
-            className="flex min-h-[176px] flex-1 flex-col overflow-hidden lg:max-h-[440px]"
+            className="citadel-panel flex min-h-[176px] flex-1 flex-col overflow-hidden lg:max-h-[440px]"
             action={<span className="mr-5 mt-4 text-[11px] text-dim">{metrics.totalVerified} verified</span>}
           >
             <div className="min-h-0 flex-1">
@@ -248,7 +250,7 @@ export function Today({ go }: { go: (v: string) => void }) {
           </Panel>
 
           <Panel title="Signal">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="signal-stats grid grid-cols-2 gap-4">
               <div>
                 <p className="text-[10.5px] tracking-[0.1em] text-dim uppercase">Focus hours</p>
                 <p className="mt-1 font-display text-xl font-semibold tnum">{(metrics.focusMinutes / 60).toFixed(1)}<span className="ml-1 text-[11px] text-muted">h</span></p>
@@ -266,7 +268,7 @@ export function Today({ go }: { go: (v: string) => void }) {
                 <p className="mt-1 font-display text-xl font-semibold tnum">{metrics.knowledge}<span className="ml-1 text-[11px] text-muted">/100</span></p>
               </div>
             </div>
-            <div className="mt-4">
+            <div className="signal-spark mt-4">
               <Sparkline data={metrics.series.map((s) => s.minutes)} height={52} />
             </div>
             <div className="mt-1 flex justify-between text-[10px] text-dim">
@@ -275,7 +277,7 @@ export function Today({ go }: { go: (v: string) => void }) {
             </div>
           </Panel>
 
-          <Panel title="The rule" pad>
+          <Panel title="The rule" className="rule-panel" pad>
             <div className="flex items-start gap-3">
               <Sparkles size={15} className="mt-0.5 shrink-0 text-[#8B5CF6]" />
               <p className="text-[12px] leading-relaxed text-muted">

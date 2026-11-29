@@ -79,6 +79,92 @@
   }
 }
 
+/* Today on a laptop: the briefing becomes a strip and the panels tighten,
+   so the first screen of the day fits without scrolling */
+@media (max-height: 940px) {
+  .today-page {
+    --panel-pad: 15px;
+  }
+  .briefing-card {
+    padding: 10px var(--panel-pad);
+  }
+  .briefing-label {
+    font-size: 10px;
+  }
+  .briefing-title {
+    margin-top: 3px;
+    font-size: 15px;
+    line-height: 1.28;
+  }
+  .briefing-q {
+    margin-top: 1px;
+    font-size: 11px;
+  }
+  .briefing-actions {
+    gap: 6px;
+  }
+  .briefing-actions .btn {
+    padding-block: 0.38rem;
+    font-size: 12.5px;
+  }
+  .missions-panel {
+    padding: 13px;
+  }
+  .missions-panel > header {
+    margin-bottom: 10px;
+  }
+  .mission-card {
+    padding: 9px 12px;
+  }
+  .mission-meta {
+    margin-top: 5px;
+    gap: 4px;
+  }
+  .signal-stats p {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+  .signal-spark {
+    margin-top: 10px;
+  }
+  .citadel-panel {
+    min-height: 146px;
+  }
+  .citadel-panel > p {
+    font-size: 11px;
+    padding-bottom: 10px;
+  }
+  .rule-panel {
+    padding: 12px var(--panel-pad);
+  }
+  .rule-panel p {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+}
+
+/* the briefing sits as one strip — text left, answers right — when there is room */
+@media (max-height: 940px) and (min-width: 1024px) {
+  .briefing-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .briefing-actions {
+    margin-top: 0;
+    flex-shrink: 0;
+  }
+}
+
+/* four stats in one row only when the column is wide enough to hold the labels */
+@media (max-height: 940px) and (min-width: 1180px) {
+  .signal-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
 /* shorter fields on short screens — same shape, less air */
 @media (max-height: 800px) {
   .input {
