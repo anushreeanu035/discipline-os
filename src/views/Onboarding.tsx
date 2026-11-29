@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Moon, ShieldCheck } from 'lucide-react'
 import { useStore } from '../store'
 import { MentorOrb } from '../three/Scenes'
 import { Logo } from '../components/Sidebar'
+import { EmailForm } from '../components/SyncPanel'
+import { loadSupabaseConfig, supabaseReady } from '../lib/supabase'
 import type { Strictness } from '../lib/types'
 
 const EXAMPLES = [
@@ -28,6 +30,17 @@ export function Onboarding() {
   const [bedtime, setBedtime] = useState('23:00')
   const [strictness, setStrictness] = useState<Strictness>('mentor')
   const [demo, setDemo] = useState(true)
+  const [signingIn, setSigningIn] = useState(false)
+  const [accounts, setAccounts] = useState(() => supabaseReady())
+
+  useEffect(() => {
+    if (accounts) return
+    let alive = true
+    loadSupabaseConfig().then(() => alive && setAccounts(supabaseReady()))
+    return () => {
+      alive = false
+    }
+  }, [accounts])
 
   const canNext = step === 0 ? goal.trim().length > 6 : true
 
@@ -186,9 +199,26 @@ export function Onboarding() {
           </div>
         </div>
 
-        <p className="mt-4 text-center text-[10.5px] text-dim">
-          Prototype runs on this device · no account, no tracking · the Mentor is a deterministic engine until a model key is connected
-        </p>
+        {signingIn && accounts ? (
+          <div className="glass mt-4 p-5">
+            <EmailForm initialMode="signin" />
+            <button className="mt-3 text-[11px] text-dim hover:text-muted hover:underline underline-offset-2" onClick={() => setSigningIn(false)}>
+              Not now — start fresh on this device
+            </button>
+          </div>
+        ) : (
+          <p className="mt-4 text-center text-[10.5px] text-dim">
+            Prototype runs on this device · no tracking · the Mentor is a deterministic engine until a model key is connected
+          </p>
+        )}
+
+        {!signingIn && accounts && (
+          <p className="mt-2 text-center text-[11px]">
+            <button className="text-[#38E1FF] hover:underline underline-offset-2" onClick={() => setSigningIn(true)}>
+              Already have a record on another device? Sign in
+            </button>
+          </p>
+        )}
       </div>
     </div>
   )

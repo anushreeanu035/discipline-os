@@ -293,7 +293,7 @@ export function Accountability() {
 /* -------------------------------------------------------------- Settings */
 
 export function SettingsView() {
-  const { settings, updateSettings, reset, missions, proofs, sessions } = useStore()
+  const { settings, updateSettings, reset, missions, proofs, sessions, sync } = useStore()
   const [confirm, setConfirm] = useState(false)
 
   return (
@@ -358,7 +358,8 @@ export function SettingsView() {
       <Panel title="Data">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-[12px] text-muted">
-            {missions.length} missions · {proofs.length} proofs · {sessions.length} sessions. Stored on this device only.
+            {missions.length} missions · {proofs.length} proofs · {sessions.length} sessions.{' '}
+            {sync.userId ? 'Synced to your account.' : 'Stored on this device only.'}
           </div>
           {!confirm ? (
             <button className="btn btn-ghost" onClick={() => setConfirm(true)}>
@@ -377,12 +378,12 @@ export function SettingsView() {
         <div className="space-y-2 text-[12px] leading-relaxed text-muted">
           <p>· The Mentor here is a deterministic engine over your own record and the curriculum — connect a model key to run the same prompts live.</p>
           <p>· A browser cannot see or block your phone. Device-level monitoring and restrictions need the Android companion.</p>
-          <p>· Data lives in this browser. The production build moves it to Postgres with sign-in, so the record survives the device.</p>
+          <p>· Data lives in this browser. Sign in with an email account and it also goes to your own row in the project's Postgres — one row per person, readable only by its owner.</p>
         </div>
         <div className="mt-3 flex items-center gap-2">
           <Badge tone="info">prototype</Badge>
           <Badge tone="neutral">no telemetry</Badge>
-          <Badge tone="neutral">no account</Badge>
+          <Badge tone="neutral">{sync.userId ? 'email account' : 'no account'}</Badge>
         </div>
       </Panel>
     </div>

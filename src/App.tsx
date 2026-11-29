@@ -24,7 +24,13 @@ export default function App() {
     return () => clearInterval(t)
   }, [ensureToday])
 
-  if (!settings.onboarded) return <Onboarding />
+  if (!settings.onboarded)
+    return (
+      <>
+        <SyncEngine />
+        <Onboarding />
+      </>
+    )
 
   const go = (v: string) => {
     setView(v)

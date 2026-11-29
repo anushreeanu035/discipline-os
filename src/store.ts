@@ -14,6 +14,18 @@ import {
 } from './lib/engine'
 import { SyncError, findGist, newer, push, pull, whoami } from './lib/sync'
 import type { Snapshot } from './lib/sync'
+import {
+  SupabaseError,
+  currentAccount,
+  pullRecord,
+  pushRecord,
+  sendPasswordReset,
+  setNewPassword,
+  signInWithEmail,
+  signOutAccount,
+  signUpWithEmail,
+} from './lib/supabaseSync'
+import { loadSupabaseConfig, supabaseReady } from './lib/supabase'
 import type {
   ChatMessage,
   Concept,
@@ -29,13 +41,20 @@ import type {
   TribunalAction,
 } from './lib/types'
 
+let syncInFlight: Promise<void> | null = null
+
 export interface SyncState {
   status: 'off' | 'connected' | 'syncing' | 'error'
+  provider?: 'github' | 'supabase'
   login?: string
   name?: string
   avatar?: string
   token?: string
   gistId?: string
+  email?: string
+  userId?: string
+  notice?: string
+  recoveryMode?: boolean
   lastSyncedAt?: string
   error?: string
 }
@@ -46,6 +65,12 @@ interface State {
   disconnectSync: () => void
   setSync: (s: Partial<SyncState>) => void
   syncNow: () => Promise<void>
+  signUpEmail: (email: string, password: string) => Promise<void>
+  signInEmail: (email: string, password: string) => Promise<void>
+  resetEmail: (email: string) => Promise<boolean>
+  signOutEmail: () => Promise<void>
+  saveNewPassword: (password: string) => Promise<boolean>
+  restoreAccount: () => Promise<void>
   snapshot: () => Snapshot
   settings: Settings
   goals: Goal[]
@@ -259,12 +284,12 @@ export const useStore = create<State>()(
       connectSync: async (token) => {
         const clean = token.trim()
         if (!clean) return
-        set({ sync: { ...get().sync, status: 'syncing', error: undefined } })
+        set({ sync: { ...get().sync, status: 'syncing', error: undefined, notice: undefined } })
         try {
           const me = await whoami(clean)
           const gistId = await findGist(clean)
           set({
-            sync: { status: 'connected', login: me.login, name: me.name, avatar: me.avatar, token: clean, gistId },
+            sync: { status: 'connected', provider: 'github', login: me.login, name: me.name, avatar: me.avatar, token: clean, gistId },
           })
           await get().syncNow()
         } catch (e) {
@@ -274,6 +299,95 @@ export const useStore = create<State>()(
       },
 
       disconnectSync: () => set({ sync: { status: 'off' } }),
+
+      signUpEmail: async (email, password) => {
+        const address = email.trim()
+        set({ sync: { ...get().sync, status: 'syncing', error: undefined, notice: undefined, provider: 'supabase' } })
+        try {
+          const { needsConfirm } = await signUpWithEmail(address, password)
+          if (needsConfirm) {
+            set({
+              sync: { status: 'off', provider: 'supabase', email: address, notice: `Confirm your email — we sent a link to ${address}. Open it, then sign in here.` },
+            })
+            return
+          }
+          // Confirmation is switched off in the project, so the account is live now.
+          const account = await currentAccount()
+          if (!account) throw new SupabaseError('The account was created but the session did not start. Sign in instead.', 'auth')
+          set({ sync: { status: 'connected', provider: 'supabase', userId: account.userId, email: account.email } })
+          await get().syncNow()
+        } catch (e) {
+          const msg = e instanceof SupabaseError ? e.message : 'Could not create that account.'
+          set({ sync: { ...get().sync, status: 'error', error: msg } })
+        }
+      },
+
+      signInEmail: async (email, password) => {
+        set({ sync: { ...get().sync, status: 'syncing', error: undefined, notice: undefined, provider: 'supabase' } })
+        try {
+          const account = await signInWithEmail(email, password)
+          set({ sync: { status: 'connected', provider: 'supabase', userId: account.userId, email: account.email } })
+          await get().syncNow()
+        } catch (e) {
+          const msg = e instanceof SupabaseError ? e.message : 'Could not sign in.'
+          set({ sync: { ...get().sync, status: 'error', error: msg, userId: undefined } })
+        }
+      },
+
+      resetEmail: async (email) => {
+        try {
+          await sendPasswordReset(email)
+          set({ sync: { ...get().sync, email: email.trim(), notice: `Password reset link sent to ${email.trim()}.` } })
+          return true
+        } catch (e) {
+          const msg = e instanceof SupabaseError ? e.message : 'Could not send that link.'
+          set({ sync: { ...get().sync, error: msg, status: get().sync.userId ? 'connected' : 'error' } })
+          return false
+        }
+      },
+
+      signOutEmail: async () => {
+        try {
+          await signOutAccount()
+        } catch {
+          // A dead session is already signed out as far as this device is concerned.
+        }
+        set({ sync: { status: 'off', provider: 'supabase', notice: 'Signed out. Your record stays on this device and syncs again when you sign back in.' } })
+      },
+
+      saveNewPassword: async (password) => {
+        set({ sync: { ...get().sync, error: undefined } })
+        try {
+          await setNewPassword(password)
+          const account = await currentAccount()
+          set({
+            sync: { status: 'connected', provider: 'supabase', userId: account?.userId, email: account?.email ?? get().sync.email, recoveryMode: false, notice: 'Password updated. You are signed in on this device.' },
+          })
+          await get().syncNow()
+          return true
+        } catch (e) {
+          const msg = e instanceof SupabaseError ? e.message : 'Could not change the password.'
+          set({ sync: { ...get().sync, error: msg } })
+          return false
+        }
+      },
+
+      restoreAccount: async () => {
+        if (!supabaseReady()) await loadSupabaseConfig()
+        if (!supabaseReady()) return
+        if (get().sync.provider === 'github' && get().sync.token) return
+        try {
+          const account = await currentAccount()
+          if (!account) {
+            if (get().sync.provider === 'supabase') set({ sync: { ...get().sync, status: 'off', userId: undefined } })
+            return
+          }
+          set({ sync: { status: 'connected', provider: 'supabase', userId: account.userId, email: account.email, error: undefined } })
+          await get().syncNow()
+        } catch {
+          // Stay local-only; the panel explains the state.
+        }
+      },
 
       setSync: (partial) => set({ sync: { ...get().sync, ...partial } }),
 
@@ -297,11 +411,16 @@ export const useStore = create<State>()(
       },
 
       syncNow: async () => {
+        // One sync at a time: a sign-in, a page load and a data change can all
+        // ask at once, and racing them pushes the same record three times.
+        if (syncInFlight) return syncInFlight
         const { sync } = get()
-        if (!sync.token || !sync.gistId) return
+        const viaSupabase = sync.provider === 'supabase'
+        if (viaSupabase ? !sync.userId : !sync.token || !sync.gistId) return
+        syncInFlight = (async () => {
         set({ sync: { ...sync, status: 'syncing', error: undefined } })
         try {
-          const remote = await pull(sync.token, sync.gistId)
+          const remote = viaSupabase ? await pullRecord(sync.userId!) : await pull(sync.token!, sync.gistId!)
           const local = get().snapshot()
           const winner = newer(local, remote)
           if (winner === 'remote' && remote) {
@@ -319,11 +438,18 @@ export const useStore = create<State>()(
             return
           }
           const stamped = { ...local, savedAt: new Date().toISOString() }
-          await push(sync.token, sync.gistId, stamped)
+          if (viaSupabase) await pushRecord(sync.userId!, stamped)
+          else await push(sync.token!, sync.gistId!, stamped)
           set({ sync: { ...get().sync, status: 'connected', lastSyncedAt: stamped.savedAt, error: undefined } })
         } catch (e) {
-          const msg = e instanceof SyncError ? e.message : 'Sync failed.'
+          const msg = e instanceof SyncError || e instanceof SupabaseError ? e.message : 'Sync failed.'
           set({ sync: { ...get().sync, status: 'error', error: msg } })
+        }
+        })()
+        try {
+          await syncInFlight
+        } finally {
+          syncInFlight = null
         }
       },
 

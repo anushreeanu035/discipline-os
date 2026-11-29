@@ -26,18 +26,50 @@ npm run build && npm run preview
 
 ## Accounts and sync
 
-Sign in from **Settings → Account & sync** with a GitHub token that has only the `gist` scope
-(link is in the panel). The app then keeps the whole record as one **private gist** in that
-account, so the same login on another device restores the streak, the Citadel and the evidence
-vault. There is no backend to run and no server of ours in the middle.
+Sign in from **Settings → Account & sync** and the record follows the account instead of the
+browser — same streak, same Citadel, same evidence vault on every device. Two ways to do it.
+
+### Email and password (Supabase)
+
+The default. One row per account in Postgres, readable and writable only by its owner.
+
+1. Create a project at [supabase.com](https://supabase.com/dashboard).
+2. Run `supabase/schema.sql` in the SQL editor — it creates `public.records` and the
+   row-level-security policies that keep every row private.
+3. Point the app at the project. Either copy `public/supabase.json.example` to
+   `public/supabase.json` and fill in the project URL and **anon** key (Settings → API), or set
+   `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` at build time. The anon key is public by
+   design; the RLS policies are what protect the data, so .gitignore-free committing is fine.
+4. Optional, in Authentication → Providers → Email: switch **Confirm email** on for a verified
+   sign-up (the app shows "open the link we emailed you" and handles the redirect), and set the
+   **Site URL** to the deployed address so confirmation and reset links come back to the app.
+
+What the app does with it:
+
+- Sign up, sign in, sign out, "forgot your password" and the reset-link screen are all in
+  Settings → Account & sync. Nothing else in the app needs an account; it stays local-first.
+- A confirmation or reset link is picked up from the URL on load (`detectSessionInUrl`), so it
+  works on a device that has never opened the app. The onboarding screen has a sign-in link for
+  exactly that case.
+- The record is one upsert per change into `records.snapshot` (jsonb). Conflict policy: last
+  write wins, except that an empty device never overwrites a real record.
+- Auto-sync runs five seconds after a change, one sync at a time; "Sync now" forces a
+  pull+compare.
+- The session lives in `localStorage` under `discipline-os-auth`; signing out removes it and
+  leaves the record on the device.
+
+Without a Supabase project the panel says so and the app stays local-only — nothing breaks.
+
+### GitHub gist (the original path, still there)
+
+Settings → Account & sync → GitHub, with a token scoped to `gist`. The record becomes one
+private gist in that account, no backend at all.
 
 - Token lives in this browser's storage only, and is never written into the synced data.
-- Conflict policy: last write wins, except that an empty device never overwrites a real record.
-- Auto-sync runs five seconds after a change; "Sync now" forces a pull+compare.
 - Revoke any time from github.com/settings/tokens, or Disconnect in the app.
 
-For email/password accounts for people without GitHub, the same adapter surface
-(`whoami` / `pull` / `push` in `src/lib/sync.ts`) is where a Supabase project would plug in.
+Both providers sit behind the same small adapter surface in `src/lib/` (`supabaseSync.ts` and
+`sync.ts` implement whoami / pull / push), so the store does not care which one is signed in.
 
 ## Deploy
 
@@ -54,13 +86,16 @@ git remote add origin https://github.com/anushreeanu035/discipline-os.git && git
 ## What is deliberately mocked
 
 - The Mentor's language is a deterministic engine over your own record and the curriculum (`src/lib/engine.ts` → `mentorReply`). The prompts and modes are the production shape; connect a model key to run them live.
-- Data is in `localStorage`. Production moves it to Postgres + pgvector behind sign-in.
+- Data is in `localStorage`, and in `records` (Postgres) once an account is signed in.
 - A browser cannot see phone apps. Android usage stats and app blocking need the native shell.
 
 ## Structure
 
 ```
 src/lib/types.ts        domain model
+src/lib/supabase.ts     project config (build-time env or runtime supabase.json) + client
+src/lib/supabaseSync.ts email accounts, password reset, record pull/push, friendly errors
+supabase/schema.sql     records table + row-level-security policies
 src/lib/curriculum.ts   seeds (curriculum shapes) + code challenge bank
 src/lib/engine.ts       planning, quizzes, grading, code runner, metrics, patterns, mentor
 src/store.ts            state, persistence, demo history
