@@ -128,6 +128,13 @@ export function Citadel({
 }) {
   const boxStyle = fill ? undefined : { height }
   const boxClass = fill ? 'h-full w-full' : 'w-full'
+  const floors = Math.min(Math.max(verified, 1), 34)
+  // hooks first — the WebGL branch only decides what gets rendered
+  const crackSet = useMemo(() => {
+    const s = new Set<number>()
+    for (let i = 0; i < Math.min(failures, 6); i++) s.add(Math.floor((i * 7 + 3) % floors))
+    return s
+  }, [failures, floors])
 
   if (!hasWebGL()) {
     return (
@@ -136,12 +143,6 @@ export function Citadel({
       </div>
     )
   }
-  const floors = Math.min(Math.max(verified, 1), 34)
-  const crackSet = useMemo(() => {
-    const s = new Set<number>()
-    for (let i = 0; i < Math.min(failures, 6); i++) s.add(Math.floor((i * 7 + 3) % floors))
-    return s
-  }, [failures, floors])
 
   return (
     <div style={boxStyle} className={boxClass}>
