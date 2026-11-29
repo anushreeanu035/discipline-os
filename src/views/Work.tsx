@@ -9,7 +9,7 @@ import type { Mission } from '../lib/types'
 
 /* -------------------------------------------------------------- Missions */
 
-export function Missions() {
+export function Missions({ go }: { go: (v: string) => void }) {
   const { missions, startMission, setTribunal } = useStore()
   const [filter, setFilter] = useState<'today' | 'open' | 'verified' | 'all'>('today')
   const [gate, setGate] = useState<Mission | null>(null)
@@ -63,7 +63,15 @@ export function Missions() {
                 <Badge tone={m.state === 'verified' ? 'good' : 'neutral'}>{m.proof.replace('Gate · ', '')}</Badge>
                 {m.state !== 'verified' && (
                   <div className="flex shrink-0 gap-1.5">
-                    <button className="btn btn-sm" onClick={() => startMission(m.id)}>Start</button>
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => {
+                        startMission(m.id)
+                        go(`focus:${m.id}`)
+                      }}
+                    >
+                      Start
+                    </button>
                     <button className="btn btn-sm btn-primary" onClick={() => setGate(m)}>Prove</button>
                   </div>
                 )}

@@ -362,15 +362,13 @@ export function SettingsView() {
             {sync.userId ? 'Synced to your account.' : 'Stored on this device only.'}
             {settings.demo && (
               <span className="text-[#FCD34D]">
-                {' '}This record still holds the sample history from onboarding — none of those proofs are yours.
+                {' '}This record still holds the sample history from onboarding — none of those proofs are yours. "Start fresh from today" clears it.
               </span>
             )}
           </div>
-          {settings.demo && (
-            <button className="btn btn-sm" onClick={clearSampleHistory}>
-              <Eraser size={13} /> Remove sample history
-            </button>
-          )}
+          <button className="btn btn-sm" onClick={clearSampleHistory} title="Clears everything dated before today — streak, proofs, journal — and keeps your goal and today's plan.">
+            <Eraser size={13} /> Start fresh from today
+          </button>
           {!confirm ? (
             <button className="btn btn-ghost" onClick={() => setConfirm(true)}>
               <RotateCcw size={14} /> Reset everything

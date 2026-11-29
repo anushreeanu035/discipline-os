@@ -59,7 +59,7 @@ export default function App() {
             >
               {base === 'today' && <Today go={go} />}
               {base === 'goals' && <Goals />}
-              {base === 'missions' && <Missions />}
+              {base === 'missions' && <Missions go={go} />}
               {base === 'focus' && <FocusRoom initial={arg} go={go} />}
               {base === 'teacher' && <Teacher />}
               {base === 'assessments' && <Assessments />}
