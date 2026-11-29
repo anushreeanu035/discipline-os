@@ -74,7 +74,9 @@ export function Sidebar({ view, go }: { view: string; go: (v: string) => void })
         <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/8">
           <div className="h-full rounded-full bg-gradient-to-r from-[#38E1FF] to-[#8B5CF6]" style={{ width: `${Math.min(100, metrics.consistency)}%` }} />
         </div>
-        <p className="mt-1.5 text-[10px] text-dim">{metrics.consistency}% consistency, 14 days</p>
+        <p className="mt-1.5 text-[10px] text-dim">
+          {settings.demo ? 'sample history · not your work' : `${metrics.consistency}% consistency, 14 days`}
+        </p>
       </div>
 
       <button onClick={() => go('settings')} className="mt-3 flex items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-white/4">

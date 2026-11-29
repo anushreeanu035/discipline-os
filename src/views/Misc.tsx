@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { AlertTriangle, CheckCircle2, Moon, RotateCcw, Save, ShieldCheck, TrendingUp } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Eraser, Moon, RotateCcw, Save, ShieldCheck, TrendingUp } from 'lucide-react'
 import { useMetrics, usePatterns, useStore } from '../store'
 import { addDays, flatten, today } from '../lib/engine'
 import { Badge, Bar, Empty, Panel, Ring, SectionTitle, Sparkline, Stat } from '../components/ui'
@@ -293,7 +293,7 @@ export function Accountability() {
 /* -------------------------------------------------------------- Settings */
 
 export function SettingsView() {
-  const { settings, updateSettings, reset, missions, proofs, sessions, sync } = useStore()
+  const { settings, updateSettings, reset, clearSampleHistory, missions, proofs, sessions, sync } = useStore()
   const [confirm, setConfirm] = useState(false)
 
   return (
@@ -360,7 +360,17 @@ export function SettingsView() {
           <div className="text-[12px] text-muted">
             {missions.length} missions · {proofs.length} proofs · {sessions.length} sessions.{' '}
             {sync.userId ? 'Synced to your account.' : 'Stored on this device only.'}
+            {settings.demo && (
+              <span className="text-[#FCD34D]">
+                {' '}This record still holds the sample history from onboarding — none of those proofs are yours.
+              </span>
+            )}
           </div>
+          {settings.demo && (
+            <button className="btn btn-sm" onClick={clearSampleHistory}>
+              <Eraser size={13} /> Remove sample history
+            </button>
+          )}
           {!confirm ? (
             <button className="btn btn-ghost" onClick={() => setConfirm(true)}>
               <RotateCcw size={14} /> Reset everything

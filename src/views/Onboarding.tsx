@@ -29,7 +29,7 @@ export function Onboarding() {
   const [hours, setHours] = useState(14)
   const [bedtime, setBedtime] = useState('23:00')
   const [strictness, setStrictness] = useState<Strictness>('mentor')
-  const [demo, setDemo] = useState(true)
+  const [demo, setDemo] = useState(false)
   const [signingIn, setSigningIn] = useState(false)
   const [accounts, setAccounts] = useState(() => supabaseReady())
 
@@ -139,9 +139,16 @@ export function Onboarding() {
               <motion.div key="s2" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} className="space-y-5">
                 <div>
                   <h1 className="font-display text-[21px] font-semibold">One decision before we start</h1>
-                  <p className="mt-1 text-[12.5px] text-muted">A fresh account is honest but empty. A simulated history shows you the whole machine today.</p>
+                  <p className="mt-1 text-[12.5px] text-muted">A clean record is honest but empty for a few days. The sample history shows you the whole machine today, marked as a sample everywhere it counts.</p>
                 </div>
                 <div className="grid gap-2">
+                  <button
+                    onClick={() => setDemo(false)}
+                    className={`rounded-xl border p-4 text-left transition ${!demo ? 'border-[#38E1FF]/50 bg-[#38E1FF]/8' : 'border-white/8 bg-white/2 hover:border-white/18'}`}
+                  >
+                    <span className="text-[13.5px] font-medium">Start clean</span>
+                    <p className="mt-1 text-[11.5px] leading-relaxed text-dim">Your real record only. Day one with three missions and an empty tower.</p>
+                  </button>
                   <button
                     onClick={() => setDemo(true)}
                     className={`rounded-xl border p-4 text-left transition ${demo ? 'border-[#38E1FF]/50 bg-[#38E1FF]/8' : 'border-white/8 bg-white/2 hover:border-white/18'}`}
@@ -151,15 +158,8 @@ export function Onboarding() {
                       <span className="chip">demo</span>
                     </div>
                     <p className="mt-1 text-[11.5px] leading-relaxed text-dim">
-                      Illustrative sessions, proofs and one failed day, so the Citadel, analytics and pattern engine have something to show. Clearly a sample — clear it any time in Settings.
+                      Illustrative sessions, proofs and one failed day, so the Citadel, analytics and pattern engine have something to show. Nothing here is yours — clear it any time in Settings → Reset everything.
                     </p>
-                  </button>
-                  <button
-                    onClick={() => setDemo(false)}
-                    className={`rounded-xl border p-4 text-left transition ${!demo ? 'border-[#38E1FF]/50 bg-[#38E1FF]/8' : 'border-white/8 bg-white/2 hover:border-white/18'}`}
-                  >
-                    <span className="text-[13.5px] font-medium">Start clean</span>
-                    <p className="mt-1 text-[11.5px] leading-relaxed text-dim">Your real record only. Day one with three missions and an empty tower.</p>
                   </button>
                 </div>
                 <div className="rounded-xl border border-white/8 bg-white/2 p-3.5">

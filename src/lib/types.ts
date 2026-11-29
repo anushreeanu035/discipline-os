@@ -128,6 +128,8 @@ export interface Settings {
   strictness: Strictness
   lite: boolean
   onboarded: boolean
+  /** True while the record still carries the onboarding sample history. */
+  demo?: boolean
 }
 
 export interface ChatMessage {

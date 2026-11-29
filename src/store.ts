@@ -98,6 +98,7 @@ interface State {
   setMode: (mode: Mode) => void
   mode: Mode
   reset: () => void
+  clearSampleHistory: () => void
 }
 
 const defaultSettings: Settings = {
@@ -465,7 +466,7 @@ export const useStore = create<State>()(
 
       onboard: ({ name, goal, hoursPerWeek, bedtime, strictness, demo }) => {
         const built = buildGoal(goal, hoursPerWeek)
-        const settings: Settings = { name, goalText: goal, hoursPerWeek, bedtime, strictness, lite: false, onboarded: true }
+        const settings: Settings = { name, goalText: goal, hoursPerWeek, bedtime, strictness, lite: false, onboarded: true, demo }
         if (demo) {
           const h = demoHistory(built)
           set({ settings, goals: [built], chat: [], reports: [], lastPlanDate: today(), ...h })
@@ -574,6 +575,31 @@ export const useStore = create<State>()(
         }),
 
       setMode: (mode) => set({ mode }),
+
+      clearSampleHistory: () => {
+        const s = get()
+        const date = today()
+        set({
+          // Goal and today's plan stay; only the unearned past goes.
+          goals: s.goals.map((g) => ({
+            ...g,
+            phases: g.phases.map((p) => ({
+              ...p,
+              topics: p.topics.map((t) => ({
+                ...t,
+                concepts: t.concepts.map((c) => ({ ...c, mastery: 0, tested: 0, lastTested: undefined, nextTest: undefined })),
+              })),
+            })),
+          })),
+          missions: s.missions.filter((m) => m.date >= date),
+          proofs: [],
+          sessions: [],
+          reports: [],
+          journal: [],
+          chat: [],
+          settings: { ...s.settings, demo: false },
+        })
+      },
 
       reset: () =>
         set({
