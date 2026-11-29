@@ -205,16 +205,34 @@ function nodePos(i: number, total: number): [number, number, number] {
 export function Constellation({
   nodes,
   height = 300,
+  fill = false,
   onPick,
 }: {
   nodes: { id: string; name: string; mastery: number; tested: number }[]
   height?: number
+  /** stretch to the height of its container instead of a fixed size */
+  fill?: boolean
   onPick?: (id: string) => void
 }) {
   const list0 = nodes.slice(0, 90)
+  const boxStyle = fill ? undefined : { height }
+  const boxClass = fill ? 'h-full w-full' : 'w-full'
+  const list = list0
+  // hooks first — the WebGL branch only decides what gets rendered
+  const positions = useMemo(() => list.map((_, i) => nodePos(i, list.length)), [list.length])
+  const edges = useMemo(() => {
+    const out: [number, number][] = []
+    for (let i = 0; i < list.length - 1; i++) out.push([i, i + 1])
+    for (let i = 0; i < list.length - 1; i += 11) out.push([i, Math.min(list.length - 1, i + 3)])
+    return out
+  }, [list.length])
+
   if (!hasWebGL()) {
     return (
-      <div style={{ height }} className="grid w-full grid-cols-8 content-center justify-items-center gap-2 px-6">
+      <div
+        style={boxStyle}
+        className={`grid ${fill ? 'h-full' : ''} w-full grid-cols-8 content-center justify-items-center gap-2 overflow-hidden px-6`}
+      >
         {list0.map((n) => {
           const color = n.tested === 0 ? '#3a4557' : n.mastery >= 0.8 ? '#34D399' : n.mastery >= 0.5 ? '#38E1FF' : '#F59E0B'
           const size = 6 + Math.round(n.mastery * 14)
@@ -231,17 +249,8 @@ export function Constellation({
       </div>
     )
   }
-  const list = list0
-  const positions = useMemo(() => list.map((_, i) => nodePos(i, list.length)), [list.length])
-  const edges = useMemo(() => {
-    const out: [number, number][] = []
-    for (let i = 0; i < list.length - 1; i++) out.push([i, i + 1])
-    for (let i = 0; i < list.length - 1; i += 11) out.push([i, Math.min(list.length - 1, i + 3)])
-    return out
-  }, [list.length])
-
   return (
-    <div style={{ height }} className="w-full">
+    <div style={boxStyle} className={boxClass}>
       <Canvas dpr={[1, 1.5]} camera={{ position: [0, 1.5, 7.6], fov: 45 }} gl={{ antialias: true, alpha: true }}>
         <ambientLight intensity={0.9} />
         <group>

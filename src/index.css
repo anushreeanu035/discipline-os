@@ -64,9 +64,9 @@
 @media (max-height: 860px) {
   :root {
     --shell-gutter-y: 18px;
-    --page-gap: 16px;
-    --grid-gap: 16px;
-    --panel-pad: 18px;
+    --page-gap: 15px;
+    --grid-gap: 15px;
+    --panel-pad: 17px;
   }
 }
 
@@ -76,6 +76,15 @@
     --page-gap: 14px;
     --grid-gap: 14px;
     --panel-pad: 16px;
+  }
+}
+
+/* shorter fields on short screens — same shape, less air */
+@media (max-height: 800px) {
+  .input {
+    padding: 0.5rem 0.7rem;
+    font-size: 0.85rem;
+    border-radius: 10px;
   }
 }
 

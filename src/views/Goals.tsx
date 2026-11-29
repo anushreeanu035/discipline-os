@@ -48,7 +48,7 @@ export function Goals() {
         const flat = flatten(g)
         return (
           <Panel key={g.id} pad={false} className="overflow-hidden">
-            <div className="flex flex-col gap-5 border-b border-white/6 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 border-b border-white/6 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-4">
                 <Ring value={p.pct} size={76} stroke={7} color="#38E1FF">
                   <span className="font-display text-[15px] font-semibold tnum">{p.pct}%</span>
@@ -87,7 +87,7 @@ export function Goals() {
                 const isOpen = open === ph.id
                 return (
                   <div key={ph.id}>
-                    <button onClick={() => setOpen(isOpen ? null : ph.id)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition hover:bg-white/2">
+                    <button onClick={() => setOpen(isOpen ? null : ph.id)} className="flex w-full items-center gap-4 px-4 py-2.5 text-left transition hover:bg-white/2">
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/12 font-mono text-[10.5px] text-muted">
                         {pi + 1}
                       </span>
@@ -105,28 +105,26 @@ export function Goals() {
                     </button>
                     {isOpen && (
                       <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="overflow-hidden bg-black/15">
-                        <div className="space-y-3 px-5 pt-1 pb-4 pl-16">
+                        <div className="space-y-2.5 px-4 pt-1 pb-3.5 pl-14">
                           {ph.topics.map((t) => (
                             <div key={t.id}>
                               <div className="flex items-center gap-2">
                                 <span className="text-[12px] font-medium text-white/90">{t.title}</span>
                                 <span className="text-[10.5px] text-dim">{t.hours}h · {t.kind}</span>
                               </div>
-                              <div className="mt-1.5 grid gap-1 sm:grid-cols-2">
+                              <div className="mt-1 grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
                                 {t.concepts.map((c) => (
-                                  <div key={c.id} className="flex items-start gap-2 rounded-lg border border-white/6 px-2.5 py-1.5">
+                                  <div key={c.id} className="flex items-center gap-2 rounded-lg border border-white/6 px-2 py-[3px]">
                                     <span
-                                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+                                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                                         c.mastery >= 0.8 ? 'bg-[#34D399]' : c.mastery >= 0.4 ? 'bg-[#38E1FF]' : c.tested ? 'bg-[#F59E0B]' : 'bg-white/20'
                                       }`}
                                     />
-                                    <div className="min-w-0">
-                                      <div className="truncate text-[11.5px] text-white/85">{c.name}</div>
-                                      <div className="truncate text-[10px] text-dim">
-                                        {c.tested === 0 ? 'not tested' : `mastery ${Math.round(c.mastery * 100)}%`}
-                                        {c.nextTest ? ` · next ${c.nextTest}` : ''}
-                                      </div>
-                                    </div>
+                                    <span className="min-w-0 flex-1 truncate text-[11.5px] text-white/85">{c.name}</span>
+                                    <span className="shrink-0 text-[10px] text-dim">
+                                      {c.tested === 0 ? 'not tested' : `${Math.round(c.mastery * 100)}%`}
+                                      {c.nextTest ? ` · ${c.nextTest}` : ''}
+                                    </span>
                                   </div>
                                 ))}
                               </div>

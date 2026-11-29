@@ -125,21 +125,21 @@ export function Analytics() {
     <div className="page-body">
       <SectionTitle sub="Measured on proven learning, not time in a chair.">Analytics</SectionTitle>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Panel><Stat label="Focus hours" value={(m.focusMinutes / 60).toFixed(1)} unit="h" hint="genuine session time" /></Panel>
-        <Panel><Stat label="Verified" value={m.completion} unit="%" hint={`${m.verified} of ${m.planned} in 14 days`} tone={m.completion >= 60 ? 'good' : m.completion >= 35 ? 'warn' : 'bad'} /></Panel>
-        <Panel><Stat label="Consistency" value={m.consistency} unit="%" hint="days with verified work" tone={m.consistency >= 60 ? 'good' : 'warn'} /></Panel>
-        <Panel><Stat label="Distraction" value={m.distraction} unit="%" hint="of total session time" tone={m.distraction > 25 ? 'warn' : 'good'} /></Panel>
+      <div className="grid shrink-0 gap-[var(--grid-gap)] sm:grid-cols-2 lg:grid-cols-4">
+        <Panel className="py-4"><Stat label="Focus hours" value={(m.focusMinutes / 60).toFixed(1)} unit="h" hint="genuine session time" /></Panel>
+        <Panel className="py-4"><Stat label="Verified" value={m.completion} unit="%" hint={`${m.verified} of ${m.planned} in 14 days`} tone={m.completion >= 60 ? 'good' : m.completion >= 35 ? 'warn' : 'bad'} /></Panel>
+        <Panel className="py-4"><Stat label="Consistency" value={m.consistency} unit="%" hint="days with verified work" tone={m.consistency >= 60 ? 'good' : 'warn'} /></Panel>
+        <Panel className="py-4"><Stat label="Distraction" value={m.distraction} unit="%" hint="of total session time" tone={m.distraction > 25 ? 'warn' : 'good'} /></Panel>
       </div>
 
-      <div className="grid gap-[var(--grid-gap)] lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid shrink-0 gap-[var(--grid-gap)] lg:grid-cols-[1.4fr_1fr]">
         <Panel title="Focus, last 14 days">
-          <Sparkline data={m.series.map((s) => s.minutes)} height={150} />
+          <Sparkline data={m.series.map((s) => s.minutes)} height={132} />
           <div className="mt-2 flex justify-between text-[10px] text-dim">
             <span>{m.series[0]?.date}</span>
             <span>{m.series[m.series.length - 1]?.date}</span>
           </div>
-          <div className="mt-4 grid gap-3 border-t border-white/6 pt-4 sm:grid-cols-2">
+          <div className="mt-3 grid gap-3 border-t border-white/6 pt-3 sm:grid-cols-2">
             <div>
               <div className="mb-1 flex justify-between text-[11px] text-dim"><span>retention</span><span>{m.retention}%</span></div>
               <Bar value={m.retention} color="#8B5CF6" />
@@ -167,9 +167,16 @@ export function Analytics() {
         </Panel>
       </div>
 
-      <Panel title="Knowledge constellation" pad={false} action={<span className="mr-5 mt-4 text-[11px] text-dim">dim = untested · bright = proven</span>}>
-        <Constellation nodes={concepts} height={300} onPick={setPicked} />
-        <div className="border-t border-white/6 px-5 py-3 text-[11.5px] text-muted">
+      <Panel
+        title="Knowledge constellation"
+        pad={false}
+        className="flex min-h-[220px] flex-1 flex-col overflow-hidden"
+        action={<span className="mr-5 mt-4 text-[11px] text-dim">dim = untested · bright = proven</span>}
+      >
+        <div className="min-h-0 flex-1">
+          <Constellation nodes={concepts} fill onPick={setPicked} />
+        </div>
+        <div className="shrink-0 border-t border-white/6 px-5 py-2.5 text-[11.5px] text-muted">
           {pickedConcept
             ? `${pickedConcept.name} — ${pickedConcept.tested ? `mastery ${Math.round(pickedConcept.mastery * 100)}%` : 'not tested yet'}`
             : 'Tap a node to inspect it.'}
@@ -302,25 +309,29 @@ export function SettingsView() {
 
       <SyncPanel />
 
-      <div className="grid gap-[var(--grid-gap)] lg:grid-cols-2">
+      <div className="grid items-start gap-[var(--grid-gap)] md:grid-cols-2 xl:grid-cols-3">
+      <div className="flex flex-col gap-[var(--grid-gap)]">
         <Panel title="You">
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div>
-              <label className="mb-1.5 block text-[10.5px] tracking-[0.1em] text-dim uppercase">Name</label>
+              <label className="mb-1 block text-[10.5px] tracking-[0.1em] text-dim uppercase">Name</label>
               <input value={settings.name} onChange={(e) => updateSettings({ name: e.target.value })} className="input" />
             </div>
             <div>
-              <label className="mb-1.5 block text-[10.5px] tracking-[0.1em] text-dim uppercase">Goal</label>
+              <label className="mb-1 block text-[10.5px] tracking-[0.1em] text-dim uppercase">Goal</label>
               <textarea value={settings.goalText} onChange={(e) => updateSettings({ goalText: e.target.value })} rows={2} className="input resize-none" />
             </div>
             <div>
-              <label className="mb-2 flex items-center gap-2 text-[10.5px] tracking-[0.1em] text-dim uppercase"><Moon size={12} /> Bedtime</label>
+              <label className="mb-1 flex items-center gap-2 text-[10.5px] tracking-[0.1em] text-dim uppercase"><Moon size={12} /> Bedtime</label>
               <input type="time" value={settings.bedtime} onChange={(e) => updateSettings({ bedtime: e.target.value })} className="input" />
-              <p className="mt-1.5 text-[11px] text-dim">After this the tribunal offers no new work — the day is closed, not extended.</p>
+              <p className="mt-1 text-[10.5px] leading-snug text-dim">After this the tribunal offers no new work — the day is closed, not extended.</p>
             </div>
           </div>
         </Panel>
 
+      </div>
+
+      <div className="flex flex-col gap-[var(--grid-gap)]">
         <Panel title="Strictness">
           <div className="space-y-1.5">
             {([
@@ -331,19 +342,19 @@ export function SettingsView() {
               <button
                 key={o.id}
                 onClick={() => updateSettings({ strictness: o.id })}
-                className={`w-full rounded-xl border p-3 text-left transition ${
+                className={`w-full rounded-xl border p-2.5 text-left transition ${
                   settings.strictness === o.id ? 'border-[#38E1FF]/50 bg-[#38E1FF]/8' : 'border-white/8 bg-white/2 hover:border-white/18'
                 }`}
               >
-                <div className="text-[13px] font-medium">{o.t}</div>
-                <div className="text-[11.5px] text-dim">{o.d}</div>
+                <div className="text-[12.5px] font-medium">{o.t}</div>
+                <div className="text-[11px] leading-snug text-dim">{o.d}</div>
               </button>
             ))}
           </div>
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-white/8 p-3">
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-white/8 p-2.5">
             <div>
               <div className="text-[12.5px] font-medium">Lite mode</div>
-              <div className="text-[11px] text-dim">Replaces the 3D scenes with flat visuals. Never let the Citadel delay the work.</div>
+              <div className="text-[10.5px] leading-snug text-dim">Replaces the 3D scenes with flat visuals. Never let the Citadel delay the work.</div>
             </div>
             <button
               onClick={() => updateSettings({ lite: !settings.lite })}
@@ -355,41 +366,45 @@ export function SettingsView() {
         </Panel>
       </div>
 
-      <Panel title="Data">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[12px] text-muted">
-            {missions.length} missions · {proofs.length} proofs · {sessions.length} sessions.{' '}
-            {sync.userId ? 'Synced to your account.' : 'Stored on this device only.'}
-
+      <div className="flex flex-col gap-[var(--grid-gap)]">
+        <Panel title="Honest limits of this build">
+          <div className="space-y-1.5 text-[11px] leading-snug text-muted">
+            <p>· The Mentor here is a deterministic engine over your own record and the curriculum — connect a model key to run the same prompts live.</p>
+            <p>· A browser cannot see or block your phone. Device-level monitoring and restrictions need the Android companion.</p>
+            <p>· Data lives in this browser. Sign in with an email account and it also goes to your own row in the project's Postgres — one row per person, readable only by its owner.</p>
           </div>
-          <button className="btn btn-sm" onClick={startFreshFromToday} title="Clears everything dated before today — streak, proofs, journal — and keeps your goal and today's plan.">
-            <Eraser size={13} /> Start fresh from today
-          </button>
-          {!confirm ? (
-            <button className="btn btn-ghost" onClick={() => setConfirm(true)}>
-              <RotateCcw size={14} /> Reset everything
-            </button>
-          ) : (
-            <div className="flex gap-2">
-              <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Keep my data</button>
-              <button className="btn" onClick={reset}>Yes, wipe it</button>
-            </div>
-          )}
-        </div>
-      </Panel>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Badge tone="info">prototype</Badge>
+            <Badge tone="neutral">no telemetry</Badge>
+            <Badge tone="neutral">{sync.userId ? 'email account' : 'no account'}</Badge>
+          </div>
+        </Panel>
 
-      <Panel title="Honest limits of this build">
-        <div className="space-y-2 text-[12px] leading-relaxed text-muted">
-          <p>· The Mentor here is a deterministic engine over your own record and the curriculum — connect a model key to run the same prompts live.</p>
-          <p>· A browser cannot see or block your phone. Device-level monitoring and restrictions need the Android companion.</p>
-          <p>· Data lives in this browser. Sign in with an email account and it also goes to your own row in the project's Postgres — one row per person, readable only by its owner.</p>
-        </div>
-        <div className="mt-3 flex items-center gap-2">
-          <Badge tone="info">prototype</Badge>
-          <Badge tone="neutral">no telemetry</Badge>
-          <Badge tone="neutral">{sync.userId ? 'email account' : 'no account'}</Badge>
-        </div>
-      </Panel>
+        <Panel title="Data">
+          <div className="space-y-2.5">
+            <p className="text-[11.5px] leading-snug text-muted">
+              {missions.length} missions · {proofs.length} proofs · {sessions.length} sessions.{' '}
+              {sync.userId ? 'Synced to your account.' : 'Stored on this device only.'}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button className="btn btn-sm" onClick={startFreshFromToday} title="Clears everything dated before today — streak, proofs, journal — and keeps your goal and today's plan.">
+                <Eraser size={13} /> Start fresh from today
+              </button>
+              {!confirm ? (
+                <button className="btn btn-sm btn-ghost" onClick={() => setConfirm(true)}>
+                  <RotateCcw size={14} /> Reset everything
+                </button>
+              ) : (
+                <>
+                  <button className="btn btn-sm btn-ghost" onClick={() => setConfirm(false)}>Keep my data</button>
+                  <button className="btn btn-sm" onClick={reset}>Yes, wipe it</button>
+                </>
+              )}
+            </div>
+          </div>
+        </Panel>
+      </div>
+      </div>
     </div>
   )
 }
