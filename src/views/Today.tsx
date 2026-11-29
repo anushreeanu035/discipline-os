@@ -61,7 +61,7 @@ export function Today({ go }: { go: (v: string) => void }) {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-4">
           <MentorOrb state={briefing === 'help' ? 'teacher' : briefing === 'procrastinating' ? 'idle' : 'calm'} size={56} />
@@ -69,7 +69,7 @@ export function Today({ go }: { go: (v: string) => void }) {
             <p className="text-[11px] font-medium tracking-[0.16em] text-dim uppercase">
               {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             </p>
-            <h1 className="mt-1 font-display text-[24px] leading-tight font-semibold tracking-tight">
+            <h1 className="page-title mt-1 font-display font-semibold tracking-tight">
               {greeting()}, {settings.name || 'you'}.
             </h1>
           </div>
@@ -90,13 +90,13 @@ export function Today({ go }: { go: (v: string) => void }) {
           <div className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full bg-[#38E1FF]/10 blur-3xl" />
           <div className="relative">
             <p className="text-[11px] font-medium tracking-[0.14em] text-[#38E1FF] uppercase">Morning briefing</p>
-            <h2 className="mt-2 max-w-2xl font-display text-[19px] leading-snug font-medium">
+            <h2 className="mt-[clamp(6px,1.4vh,8px)] max-w-2xl font-display text-[clamp(16px,2.3vh,19px)] leading-snug font-medium">
               Today is not another day for making plans and doing nothing. You have{' '}
               <span className="text-[#38E1FF]">{dayMissions.length || 3} missions</span> and{' '}
               {dayMissions.reduce((n, m) => n + m.minutes, 0)} minutes of work that require proof.
             </h2>
-            <p className="mt-2 text-[13px] text-muted">Before we start — which one is true?</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <p className="mt-[clamp(4px,1vh,8px)] text-[13px] text-muted">Before we start — which one is true?</p>
+            <div className="mt-[clamp(8px,1.8vh,16px)] flex flex-wrap gap-2">
               <button className="btn btn-primary" onClick={() => answer('ready')}>
                 I'm ready <ArrowRight size={14} />
               </button>
@@ -120,9 +120,13 @@ export function Today({ go }: { go: (v: string) => void }) {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
-        <div className="space-y-5">
-          <Panel title="Today's missions" action={<span className="text-[11px] text-dim">{verified}/{dayMissions.length} verified</span>}>
+      <div className="grid min-h-0 gap-[var(--grid-gap)] lg:flex-1 lg:grid-cols-[1.55fr_1fr]">
+        <div className="flex min-h-0 flex-col gap-[var(--grid-gap)]">
+          <Panel
+            className="shrink-0"
+            title="Today's missions"
+            action={<span className="text-[11px] text-dim">{verified}/{dayMissions.length} verified</span>}
+          >
             <div className="space-y-2.5">
               {dayMissions.length === 0 && (
                 <p className="py-6 text-center text-sm text-dim">No plan yet for today. Open Goals to set one.</p>
@@ -199,7 +203,7 @@ export function Today({ go }: { go: (v: string) => void }) {
             </Panel>
           )}
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid flex-1 gap-[var(--grid-gap)] sm:grid-cols-2 lg:max-h-[230px]">
             <Panel title="Evening tribunal" action={<span className="text-[11px] text-dim">{tribunalReady ? 'open' : 'after 18:00'}</span>}>
               <div className="flex items-center gap-4">
                 <Ring value={pct} size={92} stroke={8} color={pct >= 80 ? '#34D399' : pct >= 50 ? '#38E1FF' : '#FB7185'}>
@@ -228,10 +232,17 @@ export function Today({ go }: { go: (v: string) => void }) {
           </div>
         </div>
 
-        <div className="space-y-5">
-          <Panel title="The Citadel" pad={false} action={<span className="mr-5 mt-4 text-[11px] text-dim">{metrics.totalVerified} verified</span>}>
-            <Citadel verified={metrics.totalVerified} failures={failures} height={288} />
-            <p className="px-5 pb-4 text-[11.5px] leading-relaxed text-dim">
+        <div className="flex min-h-0 flex-col gap-[var(--grid-gap)]">
+          <Panel
+            title="The Citadel"
+            pad={false}
+            className="flex min-h-[176px] flex-1 flex-col overflow-hidden lg:max-h-[440px]"
+            action={<span className="mr-5 mt-4 text-[11px] text-dim">{metrics.totalVerified} verified</span>}
+          >
+            <div className="min-h-0 flex-1">
+              <Citadel verified={metrics.totalVerified} failures={failures} fill />
+            </div>
+            <p className="shrink-0 px-[var(--panel-pad)] pt-1 pb-[var(--panel-pad)] text-[11.5px] leading-relaxed text-dim">
               Every verified mission adds a floor. Missed days leave cracks in it.
             </p>
           </Panel>

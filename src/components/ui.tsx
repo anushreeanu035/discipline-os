@@ -16,9 +16,9 @@ export function Panel({
   pad?: boolean
 }) {
   return (
-    <section className={`glass relative ${pad ? 'p-5' : ''} ${className}`}>
+    <section className={`glass relative min-w-0 ${pad ? 'p-[var(--panel-pad)]' : ''} ${className}`}>
       {(title || action) && (
-        <header className={`flex items-center justify-between ${pad ? 'mb-4' : 'px-5 pt-4 pb-3'}`}>
+        <header className={`flex items-center justify-between gap-3 ${pad ? 'mb-4' : 'px-[var(--panel-pad)] pt-4 pb-3'}`}>
           {title && <h2 className="font-display text-[13px] font-semibold tracking-[0.12em] text-muted uppercase">{title}</h2>}
           {action}
         </header>
@@ -191,7 +191,7 @@ export function Modal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.99 }}
             transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
-            className={`glass relative z-10 max-h-[90vh] w-full overflow-y-auto scroll-area ${wide ? 'max-w-4xl' : 'max-w-lg'} p-6`}
+            className={`glass relative z-10 max-h-[min(90vh,90dvh)] w-full overflow-y-auto scroll-area ${wide ? 'max-w-4xl' : 'max-w-lg'} p-6`}
           >
             <button className="absolute top-4 right-4 text-dim transition hover:text-white" onClick={onClose} aria-label="Close">
               <X size={18} />
@@ -253,9 +253,9 @@ export function Empty({ title, hint }: { title: string; hint?: string }) {
 
 export function SectionTitle({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
-    <div className="mb-4">
-      <h1 className="font-display text-[22px] font-semibold tracking-tight">{children}</h1>
-      {sub && <p className="mt-1 text-[13px] text-muted">{sub}</p>}
+    <div className="min-w-0">
+      <h1 className="page-title font-display font-semibold tracking-tight">{children}</h1>
+      {sub && <p className="page-sub mt-1 max-w-[70ch] text-muted">{sub}</p>}
     </div>
   )
 }

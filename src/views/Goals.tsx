@@ -13,7 +13,7 @@ export function Goals() {
   const [hours, setHours] = useState(settings.hoursPerWeek)
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionTitle sub="One goal at a time. The plan is generated from it, and it adjusts when reality disagrees.">
           Goals

@@ -24,6 +24,59 @@
   --text: #e8edf7;
   --muted: #8b97ad;
   --dim: #5b667c;
+
+  /* layout rhythm — overwritten by the viewport rules below so every page
+     keeps the same structure while the density adapts to the screen */
+  --shell-gutter-x: 28px;
+  --shell-gutter-y: 24px;
+  --page-gap: 20px;
+  --grid-gap: 20px;
+  --panel-pad: 20px;
+  --shell-max: 1320px;
+  --sidebar-w: 236px;
+}
+
+@media (max-width: 1279px) {
+  :root {
+    --shell-gutter-x: 24px;
+  }
+}
+
+/* laptops: 1440x900 and 1366x768 with browser chrome */
+@media (max-width: 1023px) {
+  :root {
+    --shell-gutter-x: 16px;
+    --page-gap: 16px;
+    --grid-gap: 16px;
+    --panel-pad: 16px;
+  }
+}
+
+@media (max-height: 860px) {
+  :root {
+    --shell-gutter-y: 18px;
+    --page-gap: 16px;
+    --grid-gap: 16px;
+    --panel-pad: 18px;
+  }
+}
+
+@media (max-height: 760px) {
+  :root {
+    --shell-gutter-y: 14px;
+    --page-gap: 14px;
+    --grid-gap: 14px;
+    --panel-pad: 16px;
+  }
+}
+
+@media (max-height: 660px) {
+  :root {
+    --shell-gutter-y: 12px;
+    --page-gap: 12px;
+    --grid-gap: 12px;
+    --panel-pad: 14px;
+  }
 }
 
 * {
@@ -34,6 +87,7 @@ html,
 body,
 #root {
   height: 100%;
+  max-height: 100%;
 }
 
 body {
@@ -42,7 +96,152 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-feature-settings: 'ss01' on, 'cv01' on;
+  /* the app shell owns the viewport; the page never scrolls the document */
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* ---------------------------------------------------------------- shell */
+
+.app-shell {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.app-main {
+  position: relative;
+  z-index: 10;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.page-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  width: 100%;
+  max-width: var(--shell-max);
+  margin-inline: auto;
+  padding: var(--shell-gutter-y) var(--shell-gutter-x);
+}
+
+/* the animated route wrapper */
+.page-frame {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* every route fills the same frame */
+.page-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+
+@media (max-width: 1023px) {
+  .page-shell {
+    /* clear the fixed bottom nav */
+    padding-bottom: calc(var(--shell-gutter-y) + 68px);
+  }
+}
+
+.page-title {
+  font-size: 22px;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+
+@media (max-height: 720px) {
+  .page-title {
+    font-size: 20px;
+  }
+}
+
+.page-sub {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* -------------------------------------------------------------- sidebar */
+
+.sidebar {
+  position: relative;
+  z-index: 20;
+  display: none;
+  flex: 0 0 var(--sidebar-w);
+  width: var(--sidebar-w);
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  padding: clamp(10px, 2.1vh, 20px) 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(8, 12, 22, 0.72);
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    display: flex;
+  }
+}
+
+.sidebar-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* fades the last row instead of hard-cutting it if a screen is tiny */
+  mask-image: linear-gradient(180deg, #000 calc(100% - 10px), transparent);
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 0;
+}
+
+.nav-item {
+  /* shrinks on short laptops so all twelve routes stay on screen */
+  padding-block: clamp(3.5px, 0.78vh, 8px);
+}
+
+@media (max-height: 660px) {
+  .sidebar {
+    padding-block: 10px;
+  }
+  .sidebar-brand {
+    margin-bottom: 8px;
+  }
+  .sidebar-brand svg {
+    width: 28px;
+    height: 28px;
+  }
+  .sidebar-card {
+    padding: 8px 10px;
+    margin-top: 8px;
+  }
+  .sidebar-card .streak-value {
+    font-size: 16px;
+  }
+  .sidebar-account {
+    margin-top: 6px;
+    padding-block: 4px;
+  }
+  .nav-item {
+    font-size: 12px;
+  }
 }
 
 /* the night control-room backdrop */

@@ -34,8 +34,8 @@ export function Sidebar({ view, go }: { view: string; go: (v: string) => void })
   const { settings, sync } = useStore()
   const metrics = useMetrics()
   return (
-    <aside className="hidden w-[236px] shrink-0 flex-col border-r border-white/6 bg-[#080c16]/70 px-3 py-5 lg:flex">
-      <button onClick={() => go('today')} className="mb-6 flex items-center gap-2.5 px-2 text-left">
+    <aside className="sidebar">
+      <button onClick={() => go('today')} className="sidebar-brand mb-[clamp(8px,1.8vh,22px)] flex shrink-0 items-center gap-2.5 px-2 text-left">
         <Logo />
         <div>
           <div className="font-display text-[13.5px] leading-none font-semibold tracking-tight">Discipline OS</div>
@@ -43,14 +43,14 @@ export function Sidebar({ view, go }: { view: string; go: (v: string) => void })
         </div>
       </button>
 
-      <nav className="flex-1 space-y-0.5">
+      <nav className="sidebar-nav space-y-0.5">
         {NAV.map((n) => {
           const active = view === n.id
           return (
             <button
               key={n.id}
               onClick={() => go(n.id)}
-              className={`group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12.5px] font-medium transition ${
+              className={`nav-item group flex w-full items-center gap-2.5 rounded-xl px-2.5 text-[12.5px] font-medium transition ${
                 active ? 'bg-white/7 text-white' : 'text-muted hover:bg-white/4 hover:text-white'
               }`}
             >
@@ -62,14 +62,14 @@ export function Sidebar({ view, go }: { view: string; go: (v: string) => void })
         })}
       </nav>
 
-      <div className="mt-4 rounded-xl border border-white/8 bg-white/3 p-3">
+      <div className="sidebar-card mt-2.5 shrink-0 rounded-xl border border-white/8 bg-white/3 p-3">
         <div className="flex items-center justify-between text-[10.5px] tracking-[0.1em] text-dim uppercase">
           <span>streak</span>
           <span>verified</span>
         </div>
         <div className="mt-1 flex items-center justify-between">
-          <span className="font-display text-lg font-semibold tnum">{metrics.streak}d</span>
-          <span className="font-display text-lg font-semibold tnum text-[#34D399]">{metrics.totalVerified}</span>
+          <span className="streak-value font-display text-lg font-semibold tnum">{metrics.streak}d</span>
+          <span className="streak-value font-display text-lg font-semibold tnum text-[#34D399]">{metrics.totalVerified}</span>
         </div>
         <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/8">
           <div className="h-full rounded-full bg-gradient-to-r from-[#38E1FF] to-[#8B5CF6]" style={{ width: `${Math.min(100, metrics.consistency)}%` }} />
@@ -77,7 +77,7 @@ export function Sidebar({ view, go }: { view: string; go: (v: string) => void })
         <p className="mt-1.5 text-[10px] text-dim">{metrics.consistency}% consistency, 14 days</p>
       </div>
 
-      <button onClick={() => go('settings')} className="mt-3 flex items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-white/4">
+      <button onClick={() => go('settings')} className="sidebar-account mt-2 flex shrink-0 items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-white/4">
         {sync.avatar ? (
           <img src={sync.avatar} alt="" className="h-7 w-7 rounded-full border border-white/15" />
         ) : (
@@ -100,7 +100,7 @@ export function Sidebar({ view, go }: { view: string; go: (v: string) => void })
 export function MobileNav({ view, go }: { view: string; go: (v: string) => void }) {
   const items = NAV.filter((n) => n.short)
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/8 bg-[#080c16]/95 px-2 py-2 backdrop-blur-xl lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/8 bg-[#080c16]/95 px-2 py-2 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
       {items.map((n) => {
         const active = view === n.id
         return (

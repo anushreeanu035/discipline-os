@@ -45,11 +45,11 @@ export function Teacher() {
     : []
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-medium tracking-[0.16em] text-dim uppercase">AI teacher</p>
-          <h1 className="mt-1 font-display text-[22px] font-semibold tracking-tight">Three modes, one standard.</h1>
+          <h1 className="page-title mt-1 font-display font-semibold tracking-tight">Three modes, one standard.</h1>
         </div>
         <Segmented
           value={mode}
@@ -62,8 +62,8 @@ export function Teacher() {
         />
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-        <Panel pad={false} className="flex h-[calc(100vh-230px)] min-h-[420px] flex-col overflow-hidden">
+      <div className="grid min-h-0 flex-1 gap-[var(--grid-gap)] lg:grid-cols-[1.5fr_1fr]">
+        <Panel pad={false} className="flex min-h-[340px] flex-col overflow-hidden">
           <div className="flex items-center gap-3 border-b border-white/8 px-5 py-3.5">
             <MentorOrb state={mode === 'teacher' ? 'teacher' : mode === 'examiner' ? 'calm' : 'idle'} size={38} />
             <div className="min-w-0">

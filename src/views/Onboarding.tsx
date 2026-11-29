@@ -44,7 +44,7 @@ export function Onboarding() {
   const canNext = step === 0 ? goal.trim().length > 6 : true
 
   return (
-    <div className="app-vignette relative grid min-h-screen place-items-center overflow-y-auto bg-[#070a12] px-4 py-10">
+    <div className="app-vignette relative grid min-h-[100dvh] place-items-center overflow-y-auto bg-[#070a12] px-4 py-10">
       <div className="relative z-10 w-full max-w-[560px]">
         <div className="mb-7 flex items-center gap-3">
           <Logo size={38} />

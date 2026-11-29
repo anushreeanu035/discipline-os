@@ -30,7 +30,7 @@ export function Missions({ go }: { go: (v: string) => void }) {
   }, [list, filter])
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionTitle sub="A mission ends in one of two ways: verified with proof, or carried to another day.">Missions</SectionTitle>
         <Segmented
@@ -94,7 +94,7 @@ export function Assessments() {
   const passed = q.filter((p) => p.verdict !== 'failed').length
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <SectionTitle sub="Every gate you have faced, scored. Nothing is averaged away from here.">Assessments</SectionTitle>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -169,10 +169,10 @@ export function Revision() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <SectionTitle sub="Spacing decided by your own answers, not a fixed calendar. A failed recall shortens the interval.">Revision</SectionTitle>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-[var(--grid-gap)] lg:grid-cols-2">
         <Panel title={`Due now · ${due.length}`}>
           {due.length === 0 ? (
             <Empty title="Nothing due" hint="Retention is currently ahead of forgetting." />
@@ -233,7 +233,7 @@ export function Evidence() {
   const list = [...proofs].reverse()
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <SectionTitle sub="The receipt for every claim. If it is not here, it did not happen.">Evidence vault</SectionTitle>
       {list.length === 0 ? (
         <Empty title="The vault is empty" hint="Every verified mission stores its proof here permanently." />

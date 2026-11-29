@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Pause, Play, ShieldCheck, Square, Timer } from 'lucide-react'
 import { useStore } from '../store'
+import { useCompact } from '../lib/useViewport'
 import { Badge, Panel, Ring } from '../components/ui'
 import { MentorOrb } from '../three/Scenes'
 import { Gate } from '../components/Gate'
@@ -17,6 +18,7 @@ const CHECKINS = [
 
 export function FocusRoom({ initial, go }: { initial?: string; go: (v: string) => void }) {
   const { missions, logSession, startMission } = useStore()
+  const compact = useCompact()
   const open = missions.filter((m) => m.date === today() && m.state !== 'verified')
   const [missionId, setMissionId] = useState<string | null>(initial ?? open[0]?.id ?? null)
   const mission = missions.find((m) => m.id === missionId) as Mission | undefined
@@ -109,11 +111,11 @@ export function FocusRoom({ initial, go }: { initial?: string; go: (v: string) =
   }, [elapsed])
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-medium tracking-[0.16em] text-dim uppercase">Focus room</p>
-          <h1 className="mt-1 font-display text-[22px] font-semibold tracking-tight">Nothing here but the work.</h1>
+          <h1 className="page-title mt-1 font-display font-semibold tracking-tight">Nothing here but the work.</h1>
         </div>
         {mission && <Badge tone="info"><ShieldCheck size={12} /> {mission.proof.replace('Gate · ', '')}</Badge>}
       </header>
@@ -123,10 +125,10 @@ export function FocusRoom({ initial, go }: { initial?: string; go: (v: string) =
           <p className="py-10 text-center text-sm text-dim">Every mission today is verified. Nothing left to focus on.</p>
         </Panel>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid min-h-0 flex-1 gap-[var(--grid-gap)] lg:grid-cols-[1.4fr_1fr]">
           <Panel className="relative overflow-hidden" pad={false}>
             <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(400px_180px_at_50%_0%,rgba(56,225,255,0.13),transparent)]" />
-            <div className="relative flex flex-col items-center px-6 py-9">
+            <div className="relative flex h-full flex-col items-center justify-center px-6 py-8">
               <select
                 value={mission.id}
                 onChange={(e) => setMissionId(e.target.value)}
@@ -140,7 +142,7 @@ export function FocusRoom({ initial, go }: { initial?: string; go: (v: string) =
                 ))}
               </select>
 
-              <Ring value={pct} size={230} stroke={6} color={running ? '#38E1FF' : '#3d4a60'}>
+              <Ring value={pct} size={compact ? 196 : 230} stroke={6} color={running ? '#38E1FF' : '#3d4a60'}>
                 <div className="text-center">
                   <div className="font-mono text-[42px] leading-none font-medium tnum tracking-tight">{mmss}</div>
                   <div className="mt-2 text-[10.5px] tracking-[0.16em] text-dim uppercase">

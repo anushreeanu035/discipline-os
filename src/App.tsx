@@ -49,15 +49,16 @@ export default function App() {
   const [base, arg] = view.split(':')
 
   return (
-    <div className="app-vignette flex h-screen overflow-hidden bg-[#070a12]">
+    <div className="app-vignette app-shell">
       <SyncEngine />
       <Sidebar view={base} go={go} />
 
-      <main className="scroll-area relative z-10 flex-1 pb-20 lg:pb-0">
-        <div className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 lg:py-8">
+      <main className="app-main scroll-area">
+        <div className="page-shell">
           <AnimatePresence mode="wait">
             <motion.div
               key={view}
+              className="page-frame"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}

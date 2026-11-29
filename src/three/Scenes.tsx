@@ -117,14 +117,21 @@ export function Citadel({
   verified,
   failures,
   height = 320,
+  fill = false,
 }: {
   verified: number
   failures: number
+  /** fixed pixel height; ignored when `fill` is set */
   height?: number
+  /** stretch to the height of its container instead of a fixed size */
+  fill?: boolean
 }) {
+  const boxStyle = fill ? undefined : { height }
+  const boxClass = fill ? 'h-full w-full' : 'w-full'
+
   if (!hasWebGL()) {
     return (
-      <div style={{ height }} className="w-full">
+      <div style={boxStyle} className={boxClass}>
         <FlatTower verified={verified} />
       </div>
     )
@@ -137,7 +144,7 @@ export function Citadel({
   }, [failures, floors])
 
   return (
-    <div style={{ height }} className="w-full">
+    <div style={boxStyle} className={boxClass}>
       <Canvas dpr={[1, 1.6]} camera={{ position: [3.6, 2.6, 4.4], fov: 42 }} gl={{ antialias: true, alpha: true }}>
         <color attach="background" args={['#070a12']} />
         <fog attach="fog" args={['#070a12', 8, 18]} />

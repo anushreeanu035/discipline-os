@@ -27,10 +27,10 @@ export function Journal() {
   const history = [...journal].filter((j) => j.date !== date).sort((a, b) => (a.date < b.date ? 1 : -1))
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <SectionTitle sub="Five lines a night is what lets the plan adapt to you instead of the other way around.">Learning journal</SectionTitle>
 
-      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-[var(--grid-gap)] lg:grid-cols-[1.5fr_1fr]">
         <Panel>
           <div className="space-y-4">
             {FIELDS.map((f) => (
@@ -122,7 +122,7 @@ export function Analytics() {
   }, [m, week])
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <SectionTitle sub="Measured on proven learning, not time in a chair.">Analytics</SectionTitle>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -132,7 +132,7 @@ export function Analytics() {
         <Panel><Stat label="Distraction" value={m.distraction} unit="%" hint="of total session time" tone={m.distraction > 25 ? 'warn' : 'good'} /></Panel>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-[var(--grid-gap)] lg:grid-cols-[1.4fr_1fr]">
         <Panel title="Focus, last 14 days">
           <Sparkline data={m.series.map((s) => s.minutes)} height={150} />
           <div className="mt-2 flex justify-between text-[10px] text-dim">
@@ -188,7 +188,7 @@ export function Accountability() {
   const failures = proofs.filter((p) => p.verdict === 'failed').slice().reverse().slice(0, 8)
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <SectionTitle sub="Where the plan and the record disagree. Every line here has dates behind it.">Accountability</SectionTitle>
 
       {patterns.length === 0 ? (
@@ -213,7 +213,7 @@ export function Accountability() {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-[var(--grid-gap)] lg:grid-cols-2">
         <Panel title="Unverified missions" pad={false}>
           {missed.length === 0 ? (
             <p className="px-5 py-6 text-[12px] text-dim">Nothing owed.</p>
@@ -297,12 +297,12 @@ export function SettingsView() {
   const [confirm, setConfirm] = useState(false)
 
   return (
-    <div className="space-y-5">
+    <div className="page-body">
       <SectionTitle sub="The app holds itself to these, and you to them.">Settings</SectionTitle>
 
       <SyncPanel />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-[var(--grid-gap)] lg:grid-cols-2">
         <Panel title="You">
           <div className="space-y-4">
             <div>
