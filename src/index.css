@@ -52,6 +52,15 @@
   }
 }
 
+@media (max-height: 940px) {
+  :root {
+    --shell-gutter-y: 20px;
+    --page-gap: 18px;
+    --grid-gap: 18px;
+    --panel-pad: 18px;
+  }
+}
+
 @media (max-height: 860px) {
   :root {
     --shell-gutter-y: 18px;
