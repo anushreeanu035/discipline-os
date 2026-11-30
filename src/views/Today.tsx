@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  HardDrive,
   PlayCircle,
   ShieldCheck,
   Sparkles,
@@ -29,7 +30,7 @@ const greeting = () => {
 type Briefing = 'ready' | 'procrastinating' | 'help' | null
 
 export function Today({ go }: { go: (v: string) => void }) {
-  const { settings, missions, goals, sessions, journal, proofs, shrinkMission, startMission } = useStore()
+  const { settings, missions, goals, sessions, journal, proofs, sync, shrinkMission, startMission } = useStore()
   const metrics = useMetrics()
   const date = today()
   const dayMissions = missions.filter((m) => m.date === date)
@@ -74,7 +75,19 @@ export function Today({ go }: { go: (v: string) => void }) {
             </h1>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {!sync.userId && !sync.gistId && (
+            <button
+              onClick={() => go('settings')}
+              title="This record lives in this browser. Create an account and it follows you to every device."
+              className="order-first flex w-full items-center justify-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-[3px] text-[11px] font-medium text-[#FDE68A] transition hover:border-[#F59E0B]/70 hover:bg-[#F59E0B]/18 sm:order-none sm:w-auto"
+            >
+              <HardDrive size={12} />
+              <span className="hidden sm:inline">Sign in to keep this record</span>
+              <span className="sm:hidden">This record is on this device only</span>
+              <ArrowRight size={11} />
+            </button>
+          )}
           <Badge tone={settings.strictness === 'sergeant' ? 'bad' : settings.strictness === 'coach' ? 'good' : 'info'}>
             <ShieldCheck size={12} /> {settings.strictness === 'sergeant' ? 'Drill sergeant' : settings.strictness === 'coach' ? 'Coach' : 'Mentor'} mode
           </Badge>
